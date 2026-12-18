@@ -17,36 +17,38 @@ public interface IOneDriveSource
 }
 
 /// <summary>
-/// Finds the folder that really syncs the user's work files (SPEC §6.2).
-/// A profile can hold two OneDrive folders: a personal (Microsoft account) one that is often unbound and a
-/// company one. Rules, in order:
-/// 1. Only <b>Business</b> accounts that the OneDrive client lists as signed in and whose folder exists are candidates.
-///    A folder named "OneDrive" with no matching account is a leftover and is never used.
-/// 2. Among several business accounts, the one named by <c>%OneDriveCommercial%</c> wins (that is what Windows itself
-///    designates); otherwise the most recently signed-in one.
-/// 3. If the registry has nothing, <c>%OneDriveCommercial%</c> is used when its folder exists.
-/// 4. Otherwise null: the caller falls back to local storage.
-/// The personal account is never chosen automatically. A user who really wants it can pick the folder in Settings.
+/// Detects the OneDrive folder that really syncs (SPEC §6.2, §10.26). A profile can hold a company and a personal
+/// OneDrive folder, and a folder can be a leftover of an account that is no longer signed in. Rules, in order:
+/// 1. Only accounts that the OneDrive client lists as signed in and whose folder exists count. A folder named
+///    "OneDrive" with no matching account is a leftover and is never used.
+/// 2. A <b>Business</b> account wins: on a work machine the stack belongs in the company tenant. Among several, the one
+///    named by <c>%OneDriveCommercial%</c> (what Windows itself designates), else the most recently signed-in one.
+/// 3. If the registry lists no business account, <c>%OneDriveCommercial%</c> is used when its folder exists.
+/// 4. Otherwise a signed-in <b>personal</b> account (a home machine), the most recently signed-in one.
+/// 5. Otherwise null: the caller falls back to local storage.
 /// </summary>
 public static class OneDriveLocator
 {
-    public static OneDriveAccount? FindBusiness(IOneDriveSource source)
+    public static OneDriveAccount? Find(IOneDriveSource source)
     {
         var env = source.Env("OneDriveCommercial");
-        var candidates = source.Accounts()
-            .Where(a => a.Kind == OneDriveKind.Business && !string.IsNullOrWhiteSpace(a.Folder) && source.DirectoryExists(a.Folder))
+        var signedIn = source.Accounts()
+            .Where(a => !string.IsNullOrWhiteSpace(a.Folder) && source.DirectoryExists(a.Folder))
             .ToList();
 
-        if (candidates.Count > 0)
-        {
-            var named = candidates.FirstOrDefault(a => SamePath(a.Folder, env));
-            return named ?? candidates.OrderByDescending(a => a.LastSignInUnix).First();
-        }
+        var business = signedIn.Where(a => a.Kind == OneDriveKind.Business).ToList();
+        if (business.Count > 0)
+            return business.FirstOrDefault(a => SamePath(a.Folder, env)) ?? Latest(business);
 
         if (!string.IsNullOrWhiteSpace(env) && source.DirectoryExists(env))
             return new OneDriveAccount(OneDriveKind.Business, env, null, null, 0);
-        return null;
+
+        var personal = signedIn.Where(a => a.Kind == OneDriveKind.Personal).ToList();
+        return personal.Count > 0 ? Latest(personal) : null;
     }
+
+    private static OneDriveAccount Latest(IEnumerable<OneDriveAccount> accounts) =>
+        accounts.OrderByDescending(a => a.LastSignInUnix).First();
 
     private static bool SamePath(string a, string? b) =>
         !string.IsNullOrWhiteSpace(b) &&

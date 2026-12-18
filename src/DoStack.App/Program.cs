@@ -9,14 +9,28 @@ internal static class Program
 
     /// <summary>Single instance. <c>--replace</c> asks the running instance to exit and takes over, so a
     /// rebuilt or updated copy never depends on reaching the tray icon (which toasts can cover) and a
-    /// running copy never blocks a rebuild.</summary>
+    /// running copy never blocks a rebuild.
+    /// <para><c>--quit</c> asks the running instance to exit, waits until it has, and exits itself. The installer runs it
+    /// before an upgrade or uninstall, so the app closes the way it always does and no file is locked.</para></summary>
     [STAThread]
     private static int Main(string[] args)
     {
         bool replace = args.Contains("--replace", StringComparer.OrdinalIgnoreCase);
+        bool quitOnly = args.Contains("--quit", StringComparer.OrdinalIgnoreCase);
 
         using var mutex = new Mutex(false, MutexName);
         using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+
+        if (quitOnly)
+        {
+            if (!TryAcquire(mutex, 0))
+            {
+                quit.Set();
+                if (!TryAcquire(mutex, 10_000)) return 2; // still running: the installer then deals with the files in use
+            }
+            mutex.ReleaseMutex();
+            return 0;
+        }
 
         if (!TryAcquire(mutex, 0))
         {

@@ -12,7 +12,7 @@ A Windows 11 system-tray app for people who juggle many tasks in a day. Work arr
 - **You decide the order.** The panel (`Win+Shift+Q`) shows the stack as levels: **#1 Now**, **#2 Next**, then the rest. A level holds 1–3 tasks of equal priority, a hard limit of three. When Now is empty, Next moves up.
 - **Move tasks with one key**: `1` Now alone, `2` Now in parallel, `3` Next, `4` bottom, `D` done, `W` waiting on someone, `Del` drop, `E` edit, `Alt+↑/↓` move, `Ctrl+Z` undo. Drag and drop works too. Everything is reachable from the keyboard.
 - **Every task has a short number** (`T17`) you can use in commands.
-- **Shared across your PCs.** The stack is stored in your company OneDrive and merged live between devices. Each device writes only its own files, so there are no sync conflicts.
+- **Shared across your PCs.** The stack is stored in your OneDrive (the company one on a work PC) and merged live between devices. Each device writes only its own files, so there are no sync conflicts.
 - **Light and dark theme**, following Windows by default.
 
 ## Claude Code

@@ -54,7 +54,7 @@ internal sealed class TrayApp : IDisposable
         }
         if (_location.Warning is not null) _startupMessages.Add(_location.Warning);
         else if (_location.Kind == StorageKind.Local)
-            _startupMessages.Add($"OneDrive for Business was not found, so your stack is saved only on this PC ({_location.Root}).");
+            _startupMessages.Add($"No signed-in OneDrive was found, so your stack is saved only on this PC ({_location.Root}).");
 
         Theme.Start(Themes.Parse(_appSettings.Theme)); // before any window is created
         _capture = new CaptureWindow(_stack);

@@ -27,7 +27,7 @@ public static class LegacyMigration
     /// <summary>The folder the default <paramref name="location"/> had under the old name; null for a folder the user chose.</summary>
     public static string? LegacyRoot(StorageLocation location, string localAppData) => location.Kind switch
     {
-        StorageKind.OneDriveBusiness => Path.Combine(Path.GetDirectoryName(location.Root)!, AppFolders.LegacyName),
+        StorageKind.OneDrive => Path.Combine(Path.GetDirectoryName(location.Root)!, AppFolders.LegacyName),
         StorageKind.Local => Path.Combine(AppFolders.LegacyLocal(localAppData), "data"),
         _ => null, // a custom folder keeps whatever name the user gave it
     };
@@ -48,7 +48,7 @@ public static class LegacyMigration
         StorageMover.Copy(legacy, staging);
         if (Directory.Exists(location.Root)) Directory.Delete(location.Root, recursive: true); // only empty folders (checked above)
         Directory.Move(staging, location.Root);
-        if (location.Kind == StorageKind.OneDriveBusiness) StorageResolver.TryPin(location.Root); // a new folder: pin it again
+        if (location.Kind == StorageKind.OneDrive) StorageResolver.TryPin(location.Root); // a new folder: pin it again
         return $"DoStack now keeps your stack in {location.Root}. It was copied from {legacy}, which is left as it was; " +
                "you can delete that old folder once every device runs this version.";
     }

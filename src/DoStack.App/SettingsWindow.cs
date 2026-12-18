@@ -65,7 +65,7 @@ internal sealed class SettingsWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = "Existing data is copied to the new folder; the old folder is left untouched. " +
-                   "Pick a folder inside your OneDrive for Business folder to sync across devices. The app restarts to switch.",
+                   "Pick a folder inside your OneDrive folder to sync across devices. The app restarts to switch.",
             Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14)
         });
 

@@ -1,0 +1,99 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+	<!-- One package for both scopes (a "dual-purpose" package): installed for the current user by default, which needs no
+	     admin rights, or for everyone if the user picks that under Advanced (Windows then asks for elevation). Silent:
+	     `msiexec /i DoStack.msi /qn` installs for the current user, add ALLUSERS=1 for everyone. Per user, Windows puts
+	     ProgramFiles64Folder in %LOCALAPPDATA%\Programs and HKMU in HKCU; for everyone, Program Files and HKLM. -->
+	<Package
+		Name="DoStack"
+		Manufacturer="DoStack"
+		Version="$(var.ProductVersion)"
+		UpgradeCode="b964a6e8-e6db-407a-8c6f-d963dbbfe339"
+		Scope="perUserOrMachine"
+		InstallerVersion="500">
+
+		<MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+		<MajorUpgrade DowngradeErrorMessage="A newer version of DoStack is already installed." />
+
+		<Icon Id="DoStackIcon" SourceFile="$(sys.SOURCEFILEDIR)..\..\img\dostack.ico" />
+		<Property Id="ARPPRODUCTICON" Value="DoStackIcon" />
+		<SetProperty Id="ARPINSTALLLOCATION" Value="[APPLICATIONFOLDER]" After="CostFinalize" Sequence="execute" />
+
+		<Feature Id="Main" Title="DoStack">
+			<ComponentGroupRef Id="AppFiles" />
+			<ComponentRef Id="cmp_StartMenu" />
+			<ComponentRef Id="cmp_Autostart" />
+			<ComponentRef Id="cmp_UserPath" />
+			<ComponentRef Id="cmp_SystemPath" />
+		</Feature>
+
+		<!-- The Advanced UI: Install (for the current user, in the per-user folder) or Advanced (choose the scope and the
+		     folder). WixUI_Advanced's defaults are %LOCALAPPDATA%\Apps and the 32-bit Program Files; both are replaced
+		     with the folders Windows uses for an x64 app, %LOCALAPPDATA%\Programs and Program Files. Both sequences,
+		     so a silent install gets the same folder as one through the dialogs and an upgrade always finds it. -->
+		<Property Id="ApplicationFolderName" Value="DoStack" />
+		<Property Id="WixAppFolder" Value="WixPerUserFolder" />
+		<SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]" After="WixSetDefaultPerUserFolder" Sequence="both" />
+		<SetProperty Id="WixPerMachineFolder" Value="[ProgramFiles64Folder][ApplicationFolderName]" After="WixSetDefaultPerMachineFolder" Sequence="both" />
+		<WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
+		<ui:WixUI Id="WixUI_Advanced" />
+
+		<!-- "Start DoStack" on the last page. -->
+		<Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start DoStack" />
+		<Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+		<CustomAction Id="StartDoStack" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />
+		<UI>
+			<!-- The target names the chosen folder, so it is set when Finish is clicked, not as a fixed property. -->
+			<Publish Dialog="ExitDialog" Control="Finish" Property="WixShellExecTarget" Value="[APPLICATIONFOLDER]DoStack.exe"
+					 Order="1" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+			<Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="StartDoStack"
+					 Order="2" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+		</UI>
+
+		<!-- Before an upgrade or uninstall replaces the files, the running app is asked to exit the way it always does
+		     (DoStack.exe with its quit switch signals it and waits), so no file is locked and nothing is killed. If it cannot be reached,
+		     Windows Installer's own files-in-use handling still applies. -->
+		<CustomAction Id="QuitRunningDoStack" Directory="APPLICATIONFOLDER"
+					  ExeCommand="&quot;[APPLICATIONFOLDER]DoStack.exe&quot; --quit" Execute="immediate" Return="ignore" />
+		<InstallExecuteSequence>
+			<Custom Action="QuitRunningDoStack" Before="InstallValidate" Condition="Installed OR WIX_UPGRADE_DETECTED" />
+		</InstallExecuteSequence>
+	</Package>
+
+	<Fragment>
+		<StandardDirectory Id="ProgramFiles64Folder">
+			<Directory Id="APPLICATIONFOLDER" Name="DoStack" />
+		</StandardDirectory>
+
+		<!-- Start menu: a shortcut directly in Programs, so no folder of our own has to be removed again. -->
+		<StandardDirectory Id="ProgramMenuFolder">
+			<Component Id="cmp_StartMenu" Guid="b964a6e8-e6db-407a-0001-d963dbbfe339">
+				<Shortcut Id="StartMenuShortcut" Name="DoStack" Description="Your work stack"
+						  Target="[APPLICATIONFOLDER]DoStack.exe" WorkingDirectory="APPLICATIONFOLDER" Icon="DoStackIcon" />
+				<RegistryValue Root="HKMU" Key="Software\DoStack" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+			</Component>
+		</StandardDirectory>
+
+		<DirectoryRef Id="APPLICATIONFOLDER">
+			<!-- A tray app is useful only while it runs: start it with Windows (for this user, or for everyone). -->
+			<Component Id="cmp_Autostart" Guid="b964a6e8-e6db-407a-0002-d963dbbfe339">
+				<RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="DoStack"
+							   Type="string" Value="&quot;[APPLICATIONFOLDER]DoStack.exe&quot;" KeyPath="yes" />
+			</Component>
+
+			<!-- ds.exe on PATH, for Claude Code (claude-code/README.md). The user's PATH for a per-user install, the
+			     system's for everyone: an Environment entry is one or the other, so there is a component for each. The
+			     conditions also cover ALLUSERS=2, where MSIINSTALLPERUSER decides the scope (Windows 7 and later). -->
+			<Component Id="cmp_UserPath" Guid="b964a6e8-e6db-407a-0003-d963dbbfe339" Condition="NOT ALLUSERS OR (ALLUSERS=2 AND MSIINSTALLPERUSER=1)">
+				<Environment Id="UserPath" Name="PATH" Action="set" Part="last" Permanent="no" System="no" Value="[APPLICATIONFOLDER]" />
+				<RegistryValue Root="HKMU" Key="Software\DoStack" Name="UserPath" Type="integer" Value="1" KeyPath="yes" />
+			</Component>
+			<Component Id="cmp_SystemPath" Guid="b964a6e8-e6db-407a-0004-d963dbbfe339" Condition="ALLUSERS=1 OR (ALLUSERS=2 AND NOT MSIINSTALLPERUSER)">
+				<Environment Id="SystemPath" Name="PATH" Action="set" Part="last" Permanent="no" System="yes" Value="[APPLICATIONFOLDER]" />
+				<RegistryValue Root="HKMU" Key="Software\DoStack" Name="SystemPath" Type="integer" Value="1" KeyPath="yes" />
+			</Component>
+		</DirectoryRef>
+	</Fragment>
+</Wix>

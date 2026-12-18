@@ -25,20 +25,66 @@ public class OneDriveLocatorTests
         s.Environment["OneDriveCommercial"] = Corp;
         s.Existing.Add(Corp); s.Existing.Add(Personal);
 
-        var found = OneDriveLocator.FindBusiness(s);
+        var found = OneDriveLocator.Find(s);
 
         Assert.Equal(Corp, found?.Folder);
         Assert.Equal("me@corp.com", found?.Email);
     }
 
     [Fact]
-    public void Never_picks_a_personal_account_even_when_it_is_the_only_one()
+    public void Uses_a_signed_in_personal_account_when_there_is_no_business_one()
     {
+        // A home machine (SPEC §10.26).
         var s = new FakeSource();
         s.AccountList.Add(new(OneDriveKind.Personal, Personal, "me@outlook.com", null, 100));
         s.Existing.Add(Personal);
 
-        Assert.Null(OneDriveLocator.FindBusiness(s));
+        var found = OneDriveLocator.Find(s);
+
+        Assert.Equal(Personal, found?.Folder);
+        Assert.Equal(OneDriveKind.Personal, found?.Kind);
+    }
+
+    [Fact]
+    public void Prefers_the_business_account_when_both_are_signed_in()
+    {
+        // A work machine with both accounts: the stack belongs in the company tenant, even if personal signed in later.
+        var s = new FakeSource();
+        s.AccountList.Add(new(OneDriveKind.Personal, Personal, "me@outlook.com", null, 999));
+        s.AccountList.Add(new(OneDriveKind.Business, Corp, "me@corp.com", null, 100));
+        s.Existing.Add(Corp); s.Existing.Add(Personal);
+
+        Assert.Equal(Corp, OneDriveLocator.Find(s)?.Folder);
+    }
+
+    [Fact]
+    public void Prefers_the_business_environment_variable_over_a_personal_account()
+    {
+        var s = new FakeSource();
+        s.AccountList.Add(new(OneDriveKind.Personal, Personal, "me@outlook.com", null, 100));
+        s.Environment["OneDriveCommercial"] = Corp;
+        s.Existing.Add(Corp); s.Existing.Add(Personal);
+
+        Assert.Equal(Corp, OneDriveLocator.Find(s)?.Folder);
+    }
+
+    [Fact]
+    public void A_personal_account_whose_folder_is_gone_is_skipped()
+    {
+        var s = new FakeSource();
+        s.AccountList.Add(new(OneDriveKind.Personal, Personal, "me@outlook.com", null, 100));
+
+        Assert.Null(OneDriveLocator.Find(s));
+    }
+
+    [Fact]
+    public void A_personal_folder_without_an_account_is_a_leftover()
+    {
+        var s = new FakeSource();
+        s.Existing.Add(Personal);
+        s.Environment["OneDrive"] = Personal;
+
+        Assert.Null(OneDriveLocator.Find(s));
     }
 
     [Fact]
@@ -47,7 +93,7 @@ public class OneDriveLocatorTests
         var s = new FakeSource();
         s.AccountList.Add(new(OneDriveKind.Business, Corp, null, null, 100));
 
-        Assert.Null(OneDriveLocator.FindBusiness(s));
+        Assert.Null(OneDriveLocator.Find(s));
     }
 
     [Fact]
@@ -60,7 +106,7 @@ public class OneDriveLocatorTests
         s.Environment["OneDriveCommercial"] = Corp + @"\"; // trailing slash must not matter
         s.Existing.Add(Corp); s.Existing.Add(other);
 
-        Assert.Equal(Corp, OneDriveLocator.FindBusiness(s)?.Folder);
+        Assert.Equal(Corp, OneDriveLocator.Find(s)?.Folder);
     }
 
     [Fact]
@@ -72,7 +118,7 @@ public class OneDriveLocatorTests
         s.AccountList.Add(new(OneDriveKind.Business, other, null, null, 999));
         s.Existing.Add(Corp); s.Existing.Add(other);
 
-        Assert.Equal(other, OneDriveLocator.FindBusiness(s)?.Folder);
+        Assert.Equal(other, OneDriveLocator.Find(s)?.Folder);
     }
 
     [Fact]
@@ -82,13 +128,13 @@ public class OneDriveLocatorTests
         s.Environment["OneDriveCommercial"] = Corp;
         s.Existing.Add(Corp);
 
-        Assert.Equal(Corp, OneDriveLocator.FindBusiness(s)?.Folder);
+        Assert.Equal(Corp, OneDriveLocator.Find(s)?.Folder);
     }
 
     [Fact]
     public void Returns_null_when_nothing_is_found()
     {
-        Assert.Null(OneDriveLocator.FindBusiness(new FakeSource()));
+        Assert.Null(OneDriveLocator.Find(new FakeSource()));
     }
 
     [Fact]

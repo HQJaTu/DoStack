@@ -8,7 +8,7 @@ namespace DoStack.Infrastructure;
 /// </summary>
 public sealed class AppSettings
 {
-    /// <summary>Folder chosen by the user for the queue data. Null or empty means "use the default" (OneDrive for Business, else local).</summary>
+    /// <summary>Folder chosen by the user for the queue data. Null or empty means "use the default" (the detected OneDrive, else local).</summary>
     public string? StorageDirectory { get; set; }
 
     /// <summary>"system" (follow Windows, the default), "light" or "dark". Kept as text so a hand-edited typo falls back to

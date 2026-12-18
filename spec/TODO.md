@@ -6,12 +6,12 @@ Written 2026-12-18 so a new Claude Code session (or a person) can continue after
 
 **DoStack** (formerly "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoStack.slnx`.
 
-## Where things stand (2026-12-18; 285 tests pass: 139 Core, 146 Infrastructure)
+## Where things stand (2026-12-18; 289 tests pass: 139 Core, 150 Infrastructure)
 
 Built, committed and **live-tested by the user in the real app**:
 
 - Stack model, Undo (`Ctrl+Z`), drag and drop, edit, https-only links (click or `O` opens them), pin, draft keeping, right-click menu, quit commands (`/exit`, `/restart` typed in the New task box, `Ctrl+Q`).
-- **Shared multi-device storage** in the company OneDrive: per-device op logs merged by hybrid logical clock, live updates (file watcher plus a 60 s poll). The folder is changeable in Settings (`Ctrl+,`).
+- **Shared multi-device storage** in the detected OneDrive (company first, else personal, SPEC §10.26): per-device op logs merged by hybrid logical clock, live updates (file watcher plus a 60 s poll). The folder is changeable in Settings (`Ctrl+,`).
 - **Short task numbers** (`T17`, a rolling counter that wraps at 99 and skips live tasks; SPEC §10.21).
 - **Claude Code integration**: `ds.exe` talks to the running app over a named pipe (`add` falls back to a spool folder when the app is not running). Commands `/ds-add`, `/ds-later`, `/ds-now`, `/ds-next`, `/ds-stack`, `/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit`, `/ds-move`. Setup: `claude-code/README.md`.
 - **Light and dark theme**; the default follows Windows live; Settings can force either.
@@ -19,6 +19,38 @@ Built, committed and **live-tested by the user in the real app**:
 - Logo and tray icon (`img/dostack.ico`, embedded in `DoStack.exe`), `README.md`.
 - **Every name on disk and in Windows is DoStack** (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, pipe `DoStack.Agent.<user>`. The first start copied the old `WorkQueue` folders over (verified: no data lost, settings and window placement kept). The old folders are still on disk for the user to delete. `ds.exe` must be re-published whenever the app is updated, because an old one cannot reach a new app.
 - **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027. Live-tested: startup run, `/compact`, the Settings button, `/restart`.
+
+Built but **not yet live-tested or committed**:
+
+- **OneDrive detection, personal or company** (SPEC §10.26): a signed-in business account wins, then `%OneDriveCommercial%`, then a signed-in personal account, then local. Unit-tested. Live-checked on the reference laptop: it has a personal `OneDrive` folder (not signed in) and the company one, and the app still uses the company one.
+- **MSI installer** (`src/DoStack.Installer`, WiX Toolset 6, see "Installer and release" below). Built locally and its tables checked; never installed yet.
+- **GitHub Actions** (`.github/workflows/ci.yml`, `release.yml`): written here, never run, because this machine cannot reach GitHub.
+
+## Installer and release
+
+- **Build locally:** `./build/Build-Msi.ps1 -Version 1.2.3` (PowerShell, repo root). It publishes `DoStack.exe` and `ds.exe` self-contained for win-x64 into `artifacts\publish`, builds the MSI with WiX and copies it to `artifacts\DoStack-1.2.3.msi`. The WiX SDK comes from NuGet; nothing is installed on the machine. The installer project is not in `DoStack.slnx` on purpose, so `dotnet build` and `dotnet test` do not need it.
+- **The package** is dual-purpose (`Scope="perUserOrMachine"`, WixUI_Advanced):
+  - Double-click → **Install** installs for the current user with **no admin rights**, into `%LOCALAPPDATA%\Programs\DoStack`. **Advanced** lets the user choose "everyone" (Windows asks for elevation) and the folder; that goes to `Program Files\DoStack`.
+  - Silent: `msiexec /i DoStack-1.2.3.msi /qn` is per user; add `ALLUSERS=1` (as admin) for everyone.
+  - It installs: the app folder; a Start menu shortcut; autostart (`HKMU\...\Run\DoStack`); and `ds.exe` on PATH (the user's PATH per user, the system PATH for everyone). It offers "Start DoStack" on the last page.
+  - Before an upgrade or uninstall it runs `DoStack.exe --quit`, which asks the running app to exit the normal way, and waits up to 10 s.
+  - Uninstall never touches the data (`<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`).
+  - `UpgradeCode` `b964a6e8-e6db-407a-8c6f-d963dbbfe339` must never change. Every release must have a higher version, or MajorUpgrade will not replace the old one.
+- **Versioning:** the version comes from the release tag. Tag `v1.2.3` → MSI `1.2.3`, and the exes get the same version. CI builds (not releases) are `0.0.<run number>`, so they always sort below a real release.
+- **Not signed.** There is no code-signing certificate, so SmartScreen and some corporate policies will warn about or block the MSI. Signing is a later step: it needs a certificate and a secret in GitHub.
+- **WiX licence:** WiX Toolset 6 is free under the Open Source Maintenance Fee terms, which ask commercial users above a revenue threshold to pay a fee. Check whether that applies before the MSI is used for company-wide distribution.
+- **After the user installs the MSI on this machine:** remove the hand-copied `ds.exe` from `$env:LOCALAPPDATA\DoStack\bin` and that folder from the user PATH. Otherwise the old copy shadows the installed one, and an old `ds.exe` cannot reach a new app.
+
+### Handover: testing the pipelines on a machine with GitHub access
+
+The code was written on a machine that cannot reach `https://github.com/HQJaTu/DoStack`. On the other machine:
+
+1. Compare with what the GitHub repository already has (README, workflows, branch protection, existing releases and tags), and merge rather than overwrite.
+2. `ci.yml` runs on a push to `main`, on pull requests to `main`, and by hand (`workflow_dispatch`). It runs `dotnet test`, then builds an MSI `0.0.<run number>` and keeps it as a workflow artifact (30 days on `main`, 5 days otherwise). Check that both jobs pass on `windows-latest`, and download and install the artifact once.
+3. `release.yml` runs when a GitHub release is **published**. The tag must be `vX.Y.Z` (for example `v0.1.0`); any other tag fails with a clear message. It checks out the tag, runs the tests, builds the MSI and attaches `DoStack-X.Y.Z.msi` to the release (`gh release upload --clobber`, so re-running replaces it). It can also be run by hand with a `tag` input, to rebuild an existing release. It needs `contents: write`. The repository's Actions settings must allow that for `GITHUB_TOKEN`.
+4. The actions are pinned to commit SHAs (checkout v6.0.3, setup-dotnet v5.3.0, upload-artifact v7.0.1), copied from another repository of the user's. Check that they still resolve.
+5. Make a test release (for example `v0.1.0`, marked pre-release). Check that the MSI is attached.
+6. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
 
 ## Deliberate quirks: do not "fix"
 
@@ -34,7 +66,7 @@ Built, committed and **live-tested by the user in the real app**:
 - **One design question at a time**, with a recommendation; apply the answer to every affected spec section before the next one.
 - **Never stop or replace the user's running instance** (global hotkeys, possible unsaved state). Build to a scratch folder instead: `dotnet build src/DoStack.App -o <scratch>`. A full `dotnet build` fails (MSB3027) while the app runs. Moving or renaming project folders needs the app closed: ask.
 - Never run `ds` change commands against the live stack as a test. Never write to the real spool (`%LOCALAPPDATA%\DoStack\spool`, or the old `%LOCALAPPDATA%\WorkQueue\spool`). Tests use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`. Never point a test at the real OneDrive folder.
-- Commit only when asked. Trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Screenshots in the repo root (`*.png`) are never committed. The line-ending (LF to CRLF) warnings are harmless.
+- Commit only when asked. Trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, naming the model that actually wrote the commit (e.g. `Claude Opus 5.5`). Screenshots in the repo root (`*.png`) are never committed. The line-ending (LF to CRLF) warnings are harmless.
 - No `Ctrl+Alt` hotkeys (AltGr on Finnish layouts). Only https links. Secrets only in Windows Credential Manager.
 - The user is not a native English speaker: prefer plain, common words in the UI and docs.
 
@@ -52,6 +84,15 @@ Built, committed and **live-tested by the user in the real app**:
 - **Fluent theme**: the themed controls use WPF's `ThemeMode`, which is marked experimental in .NET 10. If it misbehaves after an SDK update, remove the `ThemeMode` line in `Theme.cs`; the app falls back to the old look with only our own colours themed.
 - Windows **high-contrast** themes are not handled.
 - **Compaction on the real OneDrive folder** with several devices: a second device loading the snapshot, and the first real deletion of a closed month (January 2027).
+- **The MSI**, never installed:
+  - per-user install without admin rights;
+  - "everyone" through Advanced (elevation);
+  - an upgrade that quits the running app via `--quit`;
+  - uninstall;
+  - the PATH entry in both scopes;
+  - autostart, and the "Start DoStack" checkbox.
+- **The GitHub workflows**: never run (see the handover above).
+- **A personal OneDrive** being picked (SPEC §10.26) **cannot be tested on the reference laptop**: its personal OneDrive is not signed in, so only the "company wins, leftover ignored" case could be checked there. Test the personal case on a machine where a personal account is signed in and no company one is: Settings should show "Personal OneDrive" and `<OneDrive>\Apps\DoStack`.
 
 ## Known risks
 
@@ -75,7 +116,6 @@ Built, committed and **live-tested by the user in the real app**:
 
 ## Housekeeping ideas
 
-- Task T1 in the user's stack is still titled "Develop Work Queue app" (task text, not code). `/ds-edit T1 Develop DoStack app` fixes it.
 - Tidy the remaining "queue" wording in the docs (CLAUDE.md, SPEC) toward "stack", where it means the user's stack. The storage code legitimately says "queue" (`QueueStorage`, `QueueReport`).
 - Consider `.gitignore` entries for the screenshots the user drops in the repo root.
-- The repository has no remote.
+- The repository has no remote on this machine. Its home is `https://github.com/HQJaTu/DoStack`, which is reachable only from another machine.

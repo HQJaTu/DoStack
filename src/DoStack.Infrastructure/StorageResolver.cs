@@ -1,12 +1,12 @@
 namespace DoStack.Infrastructure;
 
-public enum StorageKind { OneDriveBusiness, Custom, Local }
+public enum StorageKind { OneDrive, Custom, Local }
 
 /// <summary>The folder the queue is stored in, and why. <see cref="Warning"/> is set when something the user asked for
 /// or would expect (a custom folder, OneDrive) was not usable and a fallback was taken.</summary>
 public sealed record StorageLocation(string Root, StorageKind Kind, string Description, string? Warning = null);
 
-/// <summary>Chooses where the queue data lives: the user's folder, else OneDrive for Business, else local (SPEC §6.2).</summary>
+/// <summary>Chooses where the queue data lives: the user's folder, else the detected OneDrive, else local (SPEC §6.2).</summary>
 public static class StorageResolver
 {
     private const FileAttributes PinnedToDevice = (FileAttributes)0x00080000; // FILE_ATTRIBUTE_PINNED ("Always keep on this device")
@@ -15,15 +15,16 @@ public static class StorageResolver
     /// <summary>The default location, ignoring the user's setting. Does not touch the disk.</summary>
     public static StorageLocation Default(IOneDriveSource oneDrive, string localAppData)
     {
-        var account = OneDriveLocator.FindBusiness(oneDrive);
+        var account = OneDriveLocator.Find(oneDrive);
         if (account is not null)
         {
             var who = string.Join(", ", new[] { account.DisplayName, account.Email }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            return new StorageLocation(Path.Combine(account.Folder, "Apps", AppFolders.Name), StorageKind.OneDriveBusiness,
-                who.Length > 0 ? $"OneDrive for Business ({who})" : "OneDrive for Business");
+            var name = account.Kind == OneDriveKind.Business ? "OneDrive for Business" : "Personal OneDrive";
+            return new StorageLocation(Path.Combine(account.Folder, "Apps", AppFolders.Name), StorageKind.OneDrive,
+                who.Length > 0 ? $"{name} ({who})" : name);
         }
         return new StorageLocation(Path.Combine(AppFolders.Local(localAppData), "data"), StorageKind.Local,
-            "Local folder (OneDrive for Business was not found, so nothing syncs to other devices)");
+            "Local folder (no signed-in OneDrive was found, so nothing syncs to other devices)");
     }
 
     /// <summary>Resolves the location to use now and prepares it (creates it, checks it is writable, and for OneDrive
@@ -42,7 +43,7 @@ public static class StorageResolver
 
         var def = Default(oneDrive, localAppData);
         var problem = CheckWritable(def.Root);
-        if (problem is not null && def.Kind == StorageKind.OneDriveBusiness)
+        if (problem is not null && def.Kind == StorageKind.OneDrive)
         {
             // OneDrive is there but not writable: still better to keep working locally than to fail.
             var local = Default(new NoOneDrive(), localAppData);
@@ -53,7 +54,7 @@ public static class StorageResolver
         if (problem is not null)
             return def with { Warning = customProblem ?? $"{def.Root} is not writable: {problem}" };
 
-        if (def.Kind == StorageKind.OneDriveBusiness) TryPin(def.Root);
+        if (def.Kind == StorageKind.OneDrive) TryPin(def.Root);
         return customProblem is null ? def : def with { Warning = customProblem };
     }
 

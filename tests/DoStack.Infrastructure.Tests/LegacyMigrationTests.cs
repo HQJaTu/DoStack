@@ -5,7 +5,7 @@ namespace DoStack.Infrastructure.Tests;
 /// <summary>The one-time copy from the old WorkQueue folders to the DoStack ones (SPEC §10.25).</summary>
 public class LegacyMigrationTests
 {
-    private static StorageLocation OneDrive(TempDir t) => new(t.Sub("OneDrive - Corp", "Apps", "DoStack"), StorageKind.OneDriveBusiness, "test");
+    private static StorageLocation OneDrive(TempDir t) => new(t.Sub("OneDrive - Corp", "Apps", "DoStack"), StorageKind.OneDrive, "test");
 
     private static string OldOneDrive(TempDir t) => t.Sub("OneDrive - Corp", "Apps", "WorkQueue");
 

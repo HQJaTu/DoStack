@@ -22,7 +22,7 @@ public class StorageResolverTests
         var loc = StorageResolver.Default(new FakeOneDrive { Folder = od }, t.Sub("local"));
 
         Assert.Equal(Path.Combine(od, "Apps", "DoStack"), loc.Root);
-        Assert.Equal(StorageKind.OneDriveBusiness, loc.Kind);
+        Assert.Equal(StorageKind.OneDrive, loc.Kind);
         Assert.Contains("me@corp.com", loc.Description);
     }
 
@@ -66,7 +66,7 @@ public class StorageResolverTests
         var loc = StorageResolver.Resolve(new AppSettings { StorageDirectory = Path.Combine(blocker, "sub") },
             new FakeOneDrive { Folder = od }, t.Sub("local"));
 
-        Assert.Equal(StorageKind.OneDriveBusiness, loc.Kind);
+        Assert.Equal(StorageKind.OneDrive, loc.Kind);
         Assert.Contains("cannot be used", loc.Warning);
     }
 
