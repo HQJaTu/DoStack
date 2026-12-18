@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "WorkQueue.App": {
+      "commandName": "Project",
+      "commandLineArgs": "--replace"
+    }
+  }
+}

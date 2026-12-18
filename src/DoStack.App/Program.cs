@@ -1,0 +1,55 @@
+using System.Windows;
+
+namespace DoStack.App;
+
+internal static class Program
+{
+    private const string MutexName = "WorkQueue.App.SingleInstance";
+    private const string QuitEventName = "WorkQueue.App.Quit";
+
+    /// <summary>Single instance. <c>--replace</c> asks the running instance to exit and takes over, so a
+    /// rebuilt or updated copy never depends on reaching the tray icon (which toasts can cover) and a
+    /// running copy never blocks a rebuild.</summary>
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        bool replace = args.Contains("--replace", StringComparer.OrdinalIgnoreCase);
+
+        using var mutex = new Mutex(false, MutexName);
+        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+
+        if (!TryAcquire(mutex, 0))
+        {
+            if (!replace) return 1;            // already running; nothing to do
+            quit.Set();                        // ask the running instance to shut down...
+            if (!TryAcquire(mutex, 10_000)) return 2; // ...and wait until it has released the instance lock
+        }
+
+        try
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+
+            // Listen for a replacement request from a newer instance.
+            new Thread(() =>
+            {
+                quit.WaitOne();
+                app.Dispatcher.BeginInvoke(new Action(app.Shutdown));
+            }) { IsBackground = true, Name = "WorkQueue.QuitListener" }.Start();
+
+            var tray = new TrayApp();
+            app.Run();
+            tray.Dispose();
+            return 0;
+        }
+        finally
+        {
+            mutex.ReleaseMutex(); // must be released by the owning (main) thread
+        }
+    }
+
+    private static bool TryAcquire(Mutex mutex, int timeoutMs)
+    {
+        try { return mutex.WaitOne(timeoutMs); }
+        catch (AbandonedMutexException) { return true; } // previous instance crashed: we now own it
+    }
+}

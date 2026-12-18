@@ -1,0 +1,114 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project status
+
+**DoStack** is a Windows 11 system-tray utility: a personal, frictionless work queue fed by Jira, Teams, Outlook and Claude Code. The spec is `SPEC.md`. Implementation is at **M0 (UX prototype)**: an in-memory stack model plus a WPF tray shell with a movable, resizable, pinnable panel and a quick-capture popup. **The queue is shared across devices**: every change is journaled to this device's op log in a OneDrive folder (default: the company OneDrive, changeable in Settings), and the state is the merge of every device's log, updated live from a file watcher. Not built yet: compaction/purge and shared snapshots, time tracking, text history/"oops" recovery, integrations. Claude Code: `/ds-add`, `/ds-later`, `/ds-now`, `/ds-next`, `/ds-stack`, `/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit`, `/ds-move` work; the MCP server is not built. Next candidates: those back-end pieces, the MCP server. Light/dark theme works (default follows Windows; `Theme.cs`, windows paint with `Ds.*` dynamic resources, never hard-coded colours).
+
+## Commands
+
+.NET SDK 10 is installed (`dotnet --list-sdks`). The solution is `DoStack.slnx`.
+
+- Build all: `dotnet build`
+- Run all tests: `dotnet test`
+- Run one test: `dotnet test --filter "FullyQualifiedName~Pop_whole_next_level"`
+- Run the tray app: `dotnet run --project src/DoStack.App -- --replace` (in Visual Studio, put `--replace` under Debug → Launch profile → Command line arguments). The app is single-instance and holds the global hotkeys. **`--replace` asks the running instance to exit and takes over**, so a running copy never blocks a rebuild (it locks its DLLs) and nobody has to reach the tray icon, which Windows toasts can cover. Without the flag a second launch exits with code 1. The app has no console, so a startup crash only shows up as a CLR20r3 event in the Windows *Application* event log.
+
+## Naming
+
+The app is **DoStack** (formerly Work Queue); the CLI is `ds.exe` and the Claude Code commands are `/ds-*` (SPEC §10.23). Some identifiers keep the old name **on purpose**, because changing them would split devices or orphan data: the folders `...\Apps\WorkQueue` and `%LOCALAPPDATA%\WorkQueue`, the pipe `WorkQueue.Agent.<user>`, the mutex and quit-event names, and the drag format. Do not "fix" them.
+
+## Code layout
+
+- `src/DoStack.Core`: the model, with no UI dependency. `WorkStack` implements the Inbox, the levels, Waiting, History, the hard limit of 3 and Undo. Every spec rule about the stack belongs here and is covered by `tests/DoStack.Core.Tests`. Add a test for any rule you change.
+  - Every successful `WorkStack` change raises `Journal` with an `Op`; `Replay`/`Apply`/`Rebuild` rebuild state from ops. **Ops are id-anchored intent, never positions**, because logs from several devices are merged and a position means something else after interleaving ("join the level that contains X", not "join level 2"). A new mutating method must: resolve anything positional to an id *before* journaling, emit exactly one op and handle it in `Apply`, carry ids and timestamps in the op (never generate them during replay), emit nothing when refused or a no-op, and call `Remember(...)` first so Undo can put the affected tasks back. Undo is itself a journaled `Restore` op, not a snapshot. Inbox/Waiting/History order comes from task timestamps so it does not depend on merge order. Tests: `JournalTests` (round-trip), `MergeSemanticsTests` (interleaving, undo, split).
+- `src/DoStack.Infrastructure` (net10.0-windows): everything that touches disk or the registry, so Core stays pure. `OneDriveLocator` finds the company OneDrive from the OneDrive client's account records (never from folder names; never a personal account), `StorageResolver` picks the folder (custom setting → OneDrive → local, with warnings), `FileOpLog` writes this device's ops file and `DevicesReader` reads every device's (cached), `QueueStorage` merges them in hybrid-clock order (`Hlc`/`HybridClock` live in Core), applies other devices' ops live (watcher + 60 s poll) and appends local ops to this device's file only, `SettingsStore` holds machine-local settings in `%LOCALAPPDATA%\WorkQueue\settings.json`. **A device only ever writes its own folder.** Tests use temp folders, fake clocks and fakes (`IOneDriveSource`), and simulate several machines as several `QueueStorage` instances on one folder; never point a test at the real OneDrive folder.
+- `src/DoStack.Cli` (`ds.exe`): the command line door for Claude Code (`ds add`, `ds now|next|stack`, `ds done|wait|note|place|drop|edit|move`). It sends to the running app over a named pipe and falls back to a machine-local spool folder; the app stays the only writer. Protocol, spool and argument parsing live in `Infrastructure/Agent` so they are tested. `claude-code/` holds the `/ds-*` command files and setup notes. Reads (`QueueReport`) and changes to existing tasks (`AgentActions`) go through the app on the pipe and never spool (only `add` spools); the write command files deliberately do **not** pre-allow any `ds` verb that changes the queue, so Claude Code's permission prompt is the lock; every request is validated in `AgentPipeServer` before the handler runs. **Tests and manual checks must never write to the real spool** (`%LOCALAPPDATA%\WorkQueue\spool`): use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`.
+- `src/DoStack.App`: WPF shell, built in code (no XAML). `TrayApp` owns the `NotifyIcon` and the global hotkeys (a message-only `HwndSource`, `RegisterHotKey`). `CaptureWindow` is the quick-capture popup, `FlyoutWindow` is the keyboard-driven queue panel, `SettingsWindow` changes the storage folder (tray menu or `Ctrl+,`) and restarts the app via `--replace`.
+- WinUI 3 was **not** used because no WinUI templates or workload are installed here. The WPF-vs-WinUI decision stays open until the M0 evaluation (SPEC §8).
+- The app uses WinForms only for the tray icon, so the WinForms and `System.Drawing` implicit usings are removed in the csproj to avoid type clashes with WPF. Import them explicitly where needed, as `TrayApp.cs` does.
+
+`SPEC.md` is the source of truth. Its §10 is a **decision log**: every open question is marked *Resolved* or *Deferred* with a date. A later decision that overrides an earlier one is recorded by marking the earlier one *superseded*, not by deleting it. Keep that convention when changing the spec, and update every section that an answer affects, not only §10.
+
+## Coding rules
+
+These come from what the prototype has already taught us. Follow them for all new code.
+
+**Structure**
+- **Rules live in Core, UI stays thin.** Anything that decides *what happens to a task* goes in `DoStack.Core` and gets an xUnit test first or alongside. `DoStack.App` only maps keys and clicks to Core calls and renders the result. If a window needs an `if` about the stack rules, that `if` belongs in Core.
+- **Core has no UI, Win32, file-system or clock dependencies.** Inject time and storage through interfaces so tests stay deterministic. The planned `ITaskStore` / `IIntegration` seams (see below) are the target; don't call `File.*`, `DateTime.Now` or `HttpClient` from the model.
+- **Model operations return a result, not an exception**, for expected refusals (like `PlaceResult.LevelFull`). Exceptions are for bugs. A refused operation must change nothing and create no Undo step (there is a test for this; keep it true).
+- **Every state change goes through `Record` for Undo.** New mutating methods on `WorkStack` must snapshot before they change anything, and the UI must refresh from the `Changed` event, not from its own bookkeeping.
+- **Don't add configuration for a spec invariant.** The limit of 3 is a constant, not a setting.
+
+**Style**
+- C# on the current SDK (`net10.0`), nullable reference types on, file-scoped namespaces, one primary type per file, filename equals type name.
+- Prefer `record`s and small immutable values for data passed around; keep mutable state inside `WorkStack`.
+- Keep methods short and names in the domain's words (Inbox, Now, Next, Level, Wait, Drop), not generic ones (Item list, Priority, Status).
+- Comments explain *why* (a spec rule, a Windows quirk), not what the code does. Cite the spec section when a rule comes from it, e.g. `// SPEC §4.3`.
+- No dead code, no speculative abstractions. Build the interface when the second implementation or the test needs it, not before.
+
+**WPF shell**
+- Build windows in code, no XAML, until the WPF-vs-WinUI decision is made. Keep each window's logic small so it can be ported.
+- **Never block the UI thread** with I/O, network or `Thread.Sleep`. Jira polling, file access and pipe handling are async and marshal back to the dispatcher.
+- **Never steal focus unexpectedly.** The New task popup must return focus to the previous window on Enter/Esc. The panel hides on deactivation unless pinned or a modal is open.
+- **Every action reachable by keyboard.** The mouse is optional; the app exists to remove friction.
+- **The app must be quittable without the tray icon**, because Windows toasts cover it (see `--replace`). Don't add features that make the tray icon the only way to do something.
+- Swallow I/O errors only for non-critical preferences such as window placement. Never swallow errors on task data: surface them to the user.
+- Hotkey registration can fail (another app owns it). Report it visibly; never fail silently.
+
+**Persistence and integrations (when built)**
+- Follow the single-writer, per-device, append-only rules in the architecture section. Never write a file another device writes.
+- Secrets (API tokens) go to Windows Credential Manager only: never in OneDrive, the repo, logs, settings files or test fixtures.
+- Integrations return proposals to the Core (new Inbox item, reposition planned work); they never mutate #1 Now directly.
+
+**Testing and verification**
+- Run `dotnet test` before every commit; all tests must pass. A bug fix starts with a failing test that reproduces it.
+- Test names describe behaviour in plain words (`Pop_whole_next_level`), one rule per test.
+- UI changes cannot be fully unit-tested: say plainly in the commit message when something was only compiled and not seen running.
+- **Never send synthetic keystrokes or mouse input to the desktop without first confirming that the app's own window has focus.** An earlier test script typed text into an unknown window because a helper was missing. Guard every input-sending step and abort if the target isn't foreground.
+- Don't stop or replace the user's running instance to test; it holds in-memory tasks that aren't persisted yet. Ask first, or build to a scratch folder.
+
+**Git**
+- Small commits with an imperative subject line and a body that says why. Commit only when asked. No secrets, no `bin/` or `obj/`.
+- The repo has no remote. Line-ending warnings (LF→CRLF) are harmless.
+
+## Core model invariants (enforce these in code; they span several spec sections)
+
+- **Everything new lands in the Inbox**, unprioritized: New-task hotkey entries, Jira tickets, `/ds-add`, Teams. Capture never sets a priority or a destination. (§4.1)
+- **The to-do list is a stack of levels.** #1 = **Now** (also "In progress"), #2 = **Next**, #3 and below have no label. A level holds **1–3 tasks of equal priority** (tandem or parallel work). The **limit of 3 is hard and not configurable.** (§4.1–4.3)
+  - *Now: solo* (push): the task becomes #1 alone, and every level shifts down one. The old #1 group stays intact as #2.
+  - *Pop*: when #1 empties, the whole #2 level becomes #1 automatically.
+- **No external integration alters #1 Now.** Integrations may only reposition planned work (#2 and below), never into Now. The exception is actions the user *explicitly asks for* through Claude Code, which count as user actions. (§7.4)
+- **Done in Jira is never done in DoStack.** It only produces a badge and a suggestion. **QA, waiting and done tickets are never positioned automatically.** (§7.4 J2, §7.5)
+- **Jira ordering uses status role plus board rank only, compared within one project.** The Jira priority field is ignored in both directions. Board-rank write-back happens only for **own** projects (§7.6), automatically with Undo, one ticket per explicit reorder. Referenced tickets (not assigned to me) are never written to.
+- **Only https links exist.** `LinkDetector` is the one place that recognises links; `http://`, `file:`, `javascript:` and links with embedded credentials are plain text: never stored as a task's link, never opened. Anything that launches a URL must check `LinkDetector.IsHttps` first, whatever integration produced it. (SPEC §10.20)
+- **Tasks have a short number (T17) besides the id**, claimed on capture and resolved by the merge (SPEC §10.21). Never compare or store numbers as identity: ops and the log use ids; the number is a display and command handle that can be reused after a wrap, and can change after a simultaneous clash. Any new op that brings a task back into the live set must keep numbers unique (`ApplyRestore` shows how).
+- **Every automatic change has an Undo.** An undone Jira-driven move *pins* the task and does not write back to Jira.
+
+## Planned architecture (SPEC §6–§7)
+
+- **.NET + WinUI 3** (WPF is the fallback, decided in M0), MVVM. The tray icon comes from H.NotifyIcon. Packaged as a per-user MSIX.
+- **Layers:**
+  - the UI calls an application layer (`TaskService` commands such as NowSolo, NowParallel, Place, Move, Wait and Done, plus queries);
+  - that layer goes through interfaces (`ITaskStore`, `IIntegration`, `IJiraAuth`, …) to infrastructure.
+  - Command and query shapes mirror a future REST API, so the store can later be swapped for an Azure Function App without UI changes.
+- **Back end = files in OneDrive for Business** (`%OneDriveCommercial%\Apps\WorkQueue\`). There is no database:
+  - **Never write the same file from two devices.** Each device has its own append-only `ops-YYYY-MM.jsonl` (event sourcing with hybrid logical clock timestamps), its own `time-*.jsonl` and its own `snapshot.json`.
+  - State = latest snapshot + merged replay of all devices' ops, held **in memory**.
+  - Text edits store full values, which gives task history and "oops" restore.
+  - Done and dropped tasks are purged after 30 days.
+  - Credentials live in Windows Credential Manager, never in OneDrive.
+- **The app is the single writer.** `ds.exe` (CLI and stdio MCP server for Claude Code) talks to it over a named pipe and falls back to a spool file when the app isn't running.
+- **Integration priority:**
+  1. Jira, polling with an API token (switch to OAuth only if IT requires it).
+  2. Claude Code: `/ds-add`, `/ds-later` and `/ds-next` first, full access later.
+  3. Teams, Outlook and calendar through Graph. **Blocked on an Entra app registration awaiting admin go-ahead**; the copy/paste model is used until then.
+  4. GitHub PRs from an explicit list of repositories.
+
+## Environment notes
+
+- New Outlook (`olk.exe`) has **no COM**. Outlook context comes only from window titles, the clipboard, or Graph later.
+- Do not use `Ctrl+Alt` hotkeys: they equal AltGr on Finnish and other layouts. The defaults are `Win+Alt+Q` (capture) and `Win+Shift+Q` (flyout).
+- The Jira site is `m-files.atlassian.net`. CTX and CPE share global statuses, and the status → role mapping is in §7.5.

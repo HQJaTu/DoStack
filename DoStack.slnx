@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Claude Code/">
+    <File Path="claude-code/README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/DoStack.App/DoStack.App.csproj" />
+    <Project Path="src/DoStack.Cli/DoStack.Cli.csproj" />
+    <Project Path="src/DoStack.Core/DoStack.Core.csproj" />
+    <Project Path="src/DoStack.Infrastructure/DoStack.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DoStack.Core.Tests/DoStack.Core.Tests.csproj" />
+    <Project Path="tests/DoStack.Infrastructure.Tests/DoStack.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
