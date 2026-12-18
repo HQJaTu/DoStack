@@ -24,7 +24,7 @@ Built but **not yet live-tested or committed**:
 
 - **OneDrive detection, personal or company** (SPEC §10.26): a signed-in business account wins, then `%OneDriveCommercial%`, then a signed-in personal account, then local. Unit-tested. Live-checked on the reference laptop: it has a personal `OneDrive` folder (not signed in) and the company one, and the app still uses the company one.
 - **MSI installer** (`src/DoStack.Installer`, WiX Toolset 6, see "Installer and release" below). Built locally and its tables checked; never installed yet.
-- **GitHub Actions** (`.github/workflows/ci.yml`, `release.yml`): written here, never run, because this machine cannot reach GitHub.
+- **GitHub Actions** (`.github/workflows/ci.yml`, `release.yml`): CI passed on `windows-latest` (2026-12-18), MSI built. The release flow was rewritten for immutable releases (below); `v0.1.1` is its first run.
 
 ## Installer and release
 
@@ -36,6 +36,7 @@ Built but **not yet live-tested or committed**:
   - Before an upgrade or uninstall it runs `DoStack.exe --quit`, which asks the running app to exit the normal way, and waits up to 10 s.
   - Uninstall never touches the data (`<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`).
   - `UpgradeCode` `b964a6e8-e6db-407a-8c6f-d963dbbfe339` must never change. Every release must have a higher version, or MajorUpgrade will not replace the old one.
+- **Releasing:** `git tag v1.2.3; git push origin v1.2.3`. That is all; see `release.yml` below.
 - **Versioning:** the version comes from the release tag. Tag `v1.2.3` → MSI `1.2.3`, and the exes get the same version. CI builds (not releases) are `0.0.<run number>`, so they always sort below a real release.
 - **Not signed.** There is no code-signing certificate, so SmartScreen and some corporate policies will warn about or block the MSI. Signing is a later step: it needs a certificate and a secret in GitHub.
 - **WiX licence:** WiX Toolset 6 is free under the Open Source Maintenance Fee terms, which ask commercial users above a revenue threshold to pay a fee. Check whether that applies before the MSI is used for company-wide distribution.
@@ -47,9 +48,10 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 
 1. Compare with what the GitHub repository already has (README, workflows, branch protection, existing releases and tags), and merge rather than overwrite.
 2. `ci.yml` runs on a push to `main`, on pull requests to `main`, and by hand (`workflow_dispatch`). It runs `dotnet test`, then builds an MSI `0.0.<run number>` and keeps it as a workflow artifact (30 days on `main`, 5 days otherwise). Check that both jobs pass on `windows-latest`, and download and install the artifact once.
-3. `release.yml` runs when a GitHub release is **published**. The tag must be `vX.Y.Z` (for example `v0.1.0`); any other tag fails with a clear message. It checks out the tag, runs the tests, builds the MSI and attaches `DoStack-X.Y.Z.msi` to the release (`gh release upload --clobber`, so re-running replaces it). It can also be run by hand with a `tag` input, to rebuild an existing release. It needs `contents: write`. The repository's Actions settings must allow that for `GITHUB_TOKEN`.
+3. *Superseded 2026-12-18:* ~~`release.yml` runs when a GitHub release is **published** and attaches the MSI afterwards.~~ The repository has GitHub **immutable releases** on, so a published release takes no more files: `v0.1.0` was published that way and failed to attach its MSI (`HTTP 422: Cannot upload assets to an immutable release`). It stays as an empty pre-release on purpose (its tag cannot be reused; kept for history).
+   **Now:** `release.yml` runs when a tag `vX.Y.Z` is **pushed** (any other `v*` tag fails with a clear message), or by hand with a `tag` input. It checks out the tag, runs the tests, builds the MSI, keeps it as a run artifact, creates a **draft** release (0.x versions are marked pre-release, notes generated), uploads `DoStack-X.Y.Z.msi`, and only then publishes. A rerun reuses the draft and replaces its MSI; a tag whose release is already published fails, because that release is final: tag a new version. It needs `contents: write`, which the workflow asks for itself (the repository default is read-only).
 4. The actions are pinned to commit SHAs (checkout v6.0.3, setup-dotnet v5.3.0, upload-artifact v7.0.1), copied from another repository of the user's. Check that they still resolve.
-5. Make a test release (for example `v0.1.0`, marked pre-release). Check that the MSI is attached.
+5. Make a test release (`v0.1.1`, pre-release; `v0.1.0` is the empty one above). Check that the MSI is attached.
 6. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
 
 ## Deliberate quirks: do not "fix"

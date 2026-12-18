@@ -1,32 +1,38 @@
 name: Release
 
-# Publishing a GitHub release builds the MSI and attaches it. The version comes from the release's tag: v1.2.3 gives
-# DoStack 1.2.3 (MSI, DoStack.exe and ds.exe). The release event checks out the tag, so the source is what was tagged.
-# Run it by hand with a tag to rebuild the MSI of a release whose packaging failed.
+# Pushing a tag vX.Y.Z releases DoStack X.Y.Z (MSI, DoStack.exe and ds.exe): run the tests, build the MSI, put it in a
+# draft release, then publish. The repository has immutable releases on, so a published release takes no more files;
+# the MSI must be in the release before it is published. Run it by hand with the tag to finish a release whose run
+# failed: it reuses the draft, but a release that is already published is final and needs a new version.
 on:
-  release:
-    types: [ published ]
+  push:
+    tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag of an existing release, e.g. v1.2.3'
+        description: 'Tag to release, e.g. v1.2.3'
         required: true
         type: string
 
 permissions:
-  contents: write  # to attach the MSI to the release
+  contents: write  # to create and publish the release
+
+# Two runs for one tag would race to create the same draft.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
-    name: Build and attach MSI
+    name: Build MSI and publish the release
     runs-on: windows-latest
     steps:
-      # The tag reaches the scripts through the environment, never pasted into them, so a release name cannot inject script.
+      # The tag reaches the scripts through the environment, never pasted into them, so a tag name cannot inject script.
       - name: Get version from the tag
         id: version
         shell: pwsh
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           if( $env:TAG -notmatch '^v(\d+\.\d+\.\d+)$' )
           {
@@ -56,17 +62,37 @@ jobs:
           $msi = ./build/Build-Msi.ps1 -Version $env:VERSION | Select-Object -Last 1
           "path=$msi" >> $env:GITHUB_OUTPUT
 
-      # gh comes with the runner. --clobber: a rerun replaces the MSI of its own failed or partial attempt.
-      - name: Attach MSI to the release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          MSI: ${{ steps.msi.outputs.path }}
-        run: gh release upload $env:TAG $env:MSI --clobber --repo $env:GITHUB_REPOSITORY
-
+      # Kept as the run's artifact too, so a failed publish still leaves the MSI to look at.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: DoStack-${{ steps.version.outputs.version }}
           path: ${{ steps.msi.outputs.path }}
           if-no-files-found: error
+
+      # gh comes with the runner. 0.x versions are marked pre-release. --clobber: a rerun replaces the MSI of its own
+      # failed attempt in the draft. Publishing is the last step, so the release is never public without its MSI.
+      - name: Publish the release with the MSI
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          MSI: ${{ steps.msi.outputs.path }}
+        run: |
+          $repo = $env:GITHUB_REPOSITORY
+          $existing = gh api "repos/$repo/releases" --paginate --jq '.[] | select(.tag_name == env.TAG) | .draft'
+          if( $LASTEXITCODE ) { throw "Listing the releases failed." }
+          if( $existing -contains 'false' )
+          {
+            throw "Release $env:TAG is already published and immutable. Tag a new version instead."
+          }
+          if( -not $existing )
+          {
+            $pre = if( $env:VERSION.StartsWith('0.') ) { '--prerelease' } else { '--prerelease=false' }
+            gh release create $env:TAG --draft --verify-tag $pre --title "DoStack $env:VERSION" --generate-notes --repo $repo
+            if( $LASTEXITCODE ) { throw "Creating the draft release failed." }
+          }
+          gh release upload $env:TAG $env:MSI --clobber --repo $repo
+          if( $LASTEXITCODE ) { throw "Uploading the MSI failed." }
+          gh release edit $env:TAG --draft=false --repo $repo
+          if( $LASTEXITCODE ) { throw "Publishing the release failed." }
