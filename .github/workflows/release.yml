@@ -3,7 +3,9 @@ name: Release
 # Pushing a tag vX.Y.Z releases DoStack X.Y.Z (MSI, DoStack.exe and ds.exe): run the tests, build the MSI, put it in a
 # draft release, then publish, so a release is never public without its MSI. Run it by hand with the tag to finish a
 # release whose run failed: it reuses the draft. It never touches a published release, so the MSI people downloaded
-# is never swapped under them: a fix needs a new version. 0.x releases are pre-releases; promote one to latest by hand.
+# is never swapped under them: a fix needs a new version. Every release is published as the latest, 0.x included
+# (decided 2026-12-18; promoting each pre-release by hand was a step nobody needs). With immutable releases on, the
+# release is locked at that moment, which is why the MSI goes in while it is still a draft.
 on:
   push:
     tags: [ 'v*' ]
@@ -69,8 +71,8 @@ jobs:
           path: ${{ steps.msi.outputs.path }}
           if-no-files-found: error
 
-      # gh comes with the runner. 0.x versions are marked pre-release. --clobber: a rerun replaces the MSI of its own
-      # failed attempt in the draft. Publishing is the last step, so the release is never public without its MSI.
+      # gh comes with the runner. --clobber: a rerun replaces the MSI of its own failed attempt in the draft.
+      # Publishing is the last step, so the release is never public without its MSI.
       - name: Publish the release with the MSI
         shell: pwsh
         env:
@@ -88,11 +90,11 @@ jobs:
           }
           if( -not $existing )
           {
-            $pre = if( $env:VERSION.StartsWith('0.') ) { '--prerelease' } else { '--prerelease=false' }
-            gh release create $env:TAG --draft --verify-tag $pre --title "DoStack $env:VERSION" --generate-notes --repo $repo
+            gh release create $env:TAG --draft --verify-tag --title "DoStack $env:VERSION" --generate-notes --repo $repo
             if( $LASTEXITCODE ) { throw "Creating the draft release failed." }
           }
           gh release upload $env:TAG $env:MSI --clobber --repo $repo
           if( $LASTEXITCODE ) { throw "Uploading the MSI failed." }
-          gh release edit $env:TAG --draft=false --repo $repo
+          # --prerelease=false too: a draft left by an older run of this workflow may still be marked pre-release.
+          gh release edit $env:TAG --draft=false --prerelease=false --latest --repo $repo
           if( $LASTEXITCODE ) { throw "Publishing the release failed." }
