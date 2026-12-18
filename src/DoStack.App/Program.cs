@@ -4,8 +4,8 @@ namespace DoStack.App;
 
 internal static class Program
 {
-    private const string MutexName = "WorkQueue.App.SingleInstance";
-    private const string QuitEventName = "WorkQueue.App.Quit";
+    private const string MutexName = "DoStack.App.SingleInstance";
+    private const string QuitEventName = "DoStack.App.Quit";
 
     /// <summary>Single instance. <c>--replace</c> asks the running instance to exit and takes over, so a
     /// rebuilt or updated copy never depends on reaching the tray icon (which toasts can cover) and a
@@ -34,7 +34,7 @@ internal static class Program
             {
                 quit.WaitOne();
                 app.Dispatcher.BeginInvoke(new Action(app.Shutdown));
-            }) { IsBackground = true, Name = "WorkQueue.QuitListener" }.Start();
+            }) { IsBackground = true, Name = "DoStack.QuitListener" }.Start();
 
             var tray = new TrayApp();
             app.Run();

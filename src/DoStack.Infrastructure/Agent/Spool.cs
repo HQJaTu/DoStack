@@ -7,7 +7,10 @@ namespace DoStack.Infrastructure.Agent;
 /// The app drains it at start; a file is deleted only after the task was added.</summary>
 public sealed class Spool(string folder)
 {
-    public static string DefaultFolder(string localAppData) => Path.Combine(localAppData, "WorkQueue", "spool");
+    public static string DefaultFolder(string localAppData) => Path.Combine(AppFolders.Local(localAppData), "spool");
+
+    /// <summary>Where a <c>ds.exe</c> built before the rename (SPEC §10.25) leaves tasks; the app still empties it.</summary>
+    public static string LegacyFolder(string localAppData) => Path.Combine(AppFolders.LegacyLocal(localAppData), "spool");
 
     public void Write(AddRequest request)
     {

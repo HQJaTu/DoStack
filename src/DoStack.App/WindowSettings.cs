@@ -13,8 +13,7 @@ internal sealed class WindowSettings
     public double Height { get; set; } = 620;
     public bool Pinned { get; set; }
 
-    private static string PathFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkQueue", "window.json");
+    private static string PathFile => Path.Combine(DoStack.Infrastructure.AppFolders.CurrentUserLocal(), "window.json");
 
     public bool HasPosition => !double.IsNaN(Left) && !double.IsNaN(Top);
 

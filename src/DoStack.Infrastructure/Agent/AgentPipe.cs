@@ -8,7 +8,7 @@ namespace DoStack.Infrastructure.Agent;
 /// The app stays the only writer of the queue; the pipe is limited to the current user.</summary>
 public static class AgentPipe
 {
-    public static string DefaultName => $"WorkQueue.Agent.{Environment.UserName}";
+    public static string DefaultName => $"DoStack.Agent.{Environment.UserName}";
     private const int MaxLine = 128 * 1024;
 
     /// <summary>Sends a request to the running app. Null when the app is not listening (the caller then spools).</summary>

@@ -116,7 +116,7 @@ public class SpoolTests
 
 public class AgentPipeTests
 {
-    private static string NewName() => "WorkQueue.Test." + Guid.NewGuid().ToString("N");
+    private static string NewName() => "DoStack.Test." + Guid.NewGuid().ToString("N");
 
     [Fact]
     public async Task A_request_reaches_the_handler_and_the_reply_comes_back()
@@ -163,7 +163,7 @@ public class AgentPipeTests
 
 public class AgentViewTests
 {
-    private static string NewName() => "WorkQueue.Test." + Guid.NewGuid().ToString("N");
+    private static string NewName() => "DoStack.Test." + Guid.NewGuid().ToString("N");
 
     private static DoStack.Core.WorkStack Sample()
     {
@@ -403,7 +403,7 @@ public class WritePipeTests
     [Fact]
     public async Task A_change_without_a_task_number_never_reaches_the_handler()
     {
-        var name = "WorkQueue.Test." + Guid.NewGuid().ToString("N"); int calls = 0;
+        var name = "DoStack.Test." + Guid.NewGuid().ToString("N"); int calls = 0;
         using var server = new AgentPipeServer(_ => { calls++; return new AgentReply(true); }, name);
 
         var reply = await AgentPipe.TrySendAsync(new AgentRequest(AgentRequest.OpDone), name, connectTimeoutMs: 3000);
@@ -414,7 +414,7 @@ public class WritePipeTests
     [Fact]
     public async Task A_valid_change_reaches_the_handler_cleaned()
     {
-        var name = "WorkQueue.Test." + Guid.NewGuid().ToString("N"); AgentRequest? got = null;
+        var name = "DoStack.Test." + Guid.NewGuid().ToString("N"); AgentRequest? got = null;
         using var server = new AgentPipeServer(r => { got = r; return new AgentReply(true, Text: "ok"); }, name);
 
         var reply = await AgentPipe.TrySendAsync(new AgentRequest(AgentRequest.OpWait, Task: 7, Text: "  Matti   Meikalainen ", ByUser: true), name, connectTimeoutMs: 3000);

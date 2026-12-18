@@ -6,7 +6,7 @@ Written 2026-12-18 so a new Claude Code session (or a person) can continue after
 
 **DoStack** (formerly "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoStack.slnx`.
 
-## Where things stand (last commit `17771ee`; 260 tests pass: 135 Core, 125 Infrastructure)
+## Where things stand (2026-12-18; 285 tests pass: 139 Core, 146 Infrastructure)
 
 Built, committed and **live-tested by the user in the real app**:
 
@@ -17,14 +17,12 @@ Built, committed and **live-tested by the user in the real app**:
 - **Light and dark theme**; the default follows Windows live; Settings can force either.
 - **Naming**: user-facing words are "New task" (not "capture") and "Open stack" (not "Open queue") (SPEC §10.22). The app, projects and commands are DoStack, `ds.exe`, `/ds-*` (§10.23).
 - Logo and tray icon (`img/dostack.ico`, embedded in `DoStack.exe`), `README.md`.
-
-Built and unit-tested, **waiting for the user's live test** (2026-12-18):
-
-- **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027.
+- **Every name on disk and in Windows is DoStack** (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, pipe `DoStack.Agent.<user>`. The first start copied the old `WorkQueue` folders over (verified: no data lost, settings and window placement kept). The old folders are still on disk for the user to delete. `ds.exe` must be re-published whenever the app is updated, because an old one cannot reach a new app.
+- **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027. Live-tested: startup run, `/compact`, the Settings button, `/restart`.
 
 ## Deliberate quirks: do not "fix"
 
-- The data folders, the named pipe and the mutex keep the old name **`WorkQueue`** on purpose (`<OneDrive>\Apps\WorkQueue`, `%LOCALAPPDATA%\WorkQueue`, pipe `WorkQueue.Agent.<user>`). Renaming them would split devices or orphan data. The CLI is installed in `%LOCALAPPDATA%\DoStack\bin` (that folder is only the tool).
+- The only `WorkQueue` names left are the *legacy* ones in `AppFolders.LegacyName`, used once by `LegacyMigration` to copy old data into the `DoStack` folders (SPEC §10.25). Everything else (`<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, pipe `DoStack.Agent.<user>`, mutex) is DoStack. The old `WorkQueue` folders are left in place for the user to delete.
 - Internal names still say "capture" (`CaptureWindow`, `Capture()`); only the UI words changed.
 - Only the `ds add` verb spools. Change commands need the app and are never pre-allowed in the command files' `allowed-tools`; Claude Code's permission prompt is the lock.
 - Moving a task into or out of Now through Claude Code works only because the user typed the command (`--by-user`).
@@ -35,7 +33,7 @@ Built and unit-tested, **waiting for the user's live test** (2026-12-18):
 - **Live-test, then commit.** After implementing: build, run unit tests, give the user exact live-test steps, wait for "tested working", only then commit. Do not ask "commit now?" first. Say plainly what was only compiled.
 - **One design question at a time**, with a recommendation; apply the answer to every affected spec section before the next one.
 - **Never stop or replace the user's running instance** (global hotkeys, possible unsaved state). Build to a scratch folder instead: `dotnet build src/DoStack.App -o <scratch>`. A full `dotnet build` fails (MSB3027) while the app runs. Moving or renaming project folders needs the app closed: ask.
-- Never run `ds` change commands against the live stack as a test. Never write to the real spool (`%LOCALAPPDATA%\WorkQueue\spool`). Tests use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`. Never point a test at the real OneDrive folder.
+- Never run `ds` change commands against the live stack as a test. Never write to the real spool (`%LOCALAPPDATA%\DoStack\spool`, or the old `%LOCALAPPDATA%\WorkQueue\spool`). Tests use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`. Never point a test at the real OneDrive folder.
 - Commit only when asked. Trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Screenshots in the repo root (`*.png`) are never committed. The line-ending (LF to CRLF) warnings are harmless.
 - No `Ctrl+Alt` hotkeys (AltGr on Finnish layouts). Only https links. Secrets only in Windows Credential Manager.
 - The user is not a native English speaker: prefer plain, common words in the UI and docs.

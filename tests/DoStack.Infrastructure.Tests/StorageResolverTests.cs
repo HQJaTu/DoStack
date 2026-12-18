@@ -13,7 +13,7 @@ public class StorageResolverTests
     }
 
     [Fact]
-    public void Default_is_Apps_WorkQueue_inside_the_business_OneDrive()
+    public void Default_is_Apps_DoStack_inside_the_business_OneDrive()
     {
         using var t = new TempDir();
         var od = t.Sub("OneDrive - Corp");
@@ -21,7 +21,7 @@ public class StorageResolverTests
 
         var loc = StorageResolver.Default(new FakeOneDrive { Folder = od }, t.Sub("local"));
 
-        Assert.Equal(Path.Combine(od, "Apps", "WorkQueue"), loc.Root);
+        Assert.Equal(Path.Combine(od, "Apps", "DoStack"), loc.Root);
         Assert.Equal(StorageKind.OneDriveBusiness, loc.Kind);
         Assert.Contains("me@corp.com", loc.Description);
     }

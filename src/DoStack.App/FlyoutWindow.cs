@@ -29,7 +29,7 @@ internal sealed class FlyoutWindow : Window
     /// <summary>What dropping at the current mouse position would do, and where to draw the indicator (list coordinates).</summary>
     private sealed record DropPlan(Func<WorkItem, PlaceResult> Run, Rect Indicator, bool Line, int FullLevel = 0, bool AsksWho = false);
 
-    private const string DragFormat = "WorkQueue.TaskId";
+    private const string DragFormat = "DoStack.TaskId";
 
     private readonly WorkStack _stack;
     private readonly ListBox _list = new();

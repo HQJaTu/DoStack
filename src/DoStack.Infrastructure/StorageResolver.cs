@@ -19,10 +19,10 @@ public static class StorageResolver
         if (account is not null)
         {
             var who = string.Join(", ", new[] { account.DisplayName, account.Email }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            return new StorageLocation(Path.Combine(account.Folder, "Apps", "WorkQueue"), StorageKind.OneDriveBusiness,
+            return new StorageLocation(Path.Combine(account.Folder, "Apps", AppFolders.Name), StorageKind.OneDriveBusiness,
                 who.Length > 0 ? $"OneDrive for Business ({who})" : "OneDrive for Business");
         }
-        return new StorageLocation(Path.Combine(localAppData, "WorkQueue", "data"), StorageKind.Local,
+        return new StorageLocation(Path.Combine(AppFolders.Local(localAppData), "data"), StorageKind.Local,
             "Local folder (OneDrive for Business was not found, so nothing syncs to other devices)");
     }
 
@@ -76,7 +76,7 @@ public static class StorageResolver
 
     // Files On-Demand could turn our files into cloud-only placeholders; pinning prevents that. Best effort:
     // if it fails the data is still correct, just possibly fetched on demand.
-    private static void TryPin(string path)
+    internal static void TryPin(string path)
     {
         // Both flags must change together: leaving UNPINNED set next to PINNED makes OneDrive treat the folder as unpinned
         // (seen on the reference laptop: attrib showed "U" after the first version set only the pinned bit).

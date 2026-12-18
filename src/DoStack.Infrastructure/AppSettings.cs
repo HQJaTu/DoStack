@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace DoStack.Infrastructure;
 
 /// <summary>
-/// Machine-specific settings, kept in <c>%LOCALAPPDATA%\WorkQueue\settings.json</c> and never in OneDrive
+/// Machine-specific settings, kept in <c>%LOCALAPPDATA%\DoStack\settings.json</c> and never in OneDrive
 /// (SPEC §6.2). Settings that should follow the user across devices will live in the op log instead.
 /// </summary>
 public sealed class AppSettings
@@ -23,8 +23,7 @@ public sealed class SettingsStore
 
     public SettingsStore(string directory) => _file = Path.Combine(directory, "settings.json");
 
-    public static SettingsStore ForCurrentUser() => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkQueue"));
+    public static SettingsStore ForCurrentUser() => new(AppFolders.CurrentUserLocal());
 
     /// <summary>Loads the settings. A missing file gives defaults. A corrupt file is moved aside to
     /// <c>settings.json.bad</c> (so it can be inspected) and defaults are used: startup must not fail on it.</summary>

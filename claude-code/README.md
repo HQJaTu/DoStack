@@ -28,7 +28,7 @@ They need the app running and are never spooled.
 - `/ds-add Need to fix SQL urgently` adds the text as typed.
 - `/ds-add` with no text makes Claude write a title and notes from what you were just discussing.
 - If DoStack is running, the task appears at once. If not, `ds` leaves it in
-  `$env:LOCALAPPDATA\WorkQueue\spool` and the app adds it at its next start (it tells you with a balloon).
+  `$env:LOCALAPPDATA\DoStack\spool` and the app adds it at its next start (it tells you with a balloon).
 - `/ds-add` and `/ds-later` land in the Inbox. Only `/ds-place` and `/ds-move` reorder tasks, and anything that changes what is in Now happens only because you typed the command.
 - `/ds-now`, `/ds-next` and `/ds-stack` only read, and need the app running (it holds the merged queue); if it is not running they say so.
 
@@ -54,12 +54,12 @@ The app must be a build that includes the pipe server; restart it with `--replac
 
 ## How it works
 
-`ds add`, `ds now`, `ds next` and `ds stack` send one JSON line over the named pipe `WorkQueue.Agent.<user>` (current user only). The app validates it,
+`ds add`, `ds now`, `ds next` and `ds stack` send one JSON line over the named pipe `DoStack.Agent.<user>` (current user only). The app validates it,
 adds it on the UI thread and replies. The app stays the only writer of the queue. Only `https://` links are kept.
 
 ## Upgrading from the old `wq` / `/wq-*` names
 
-The app was renamed DoStack. The tool now lives in `DoStack\bin` (only the data folders keep the name `WorkQueue`).
+The app was renamed DoStack. The tool now lives in `DoStack\bin`, and since 2026-12-18 the data folders and the pipe are called DoStack too, so an old `ds.exe` cannot reach a new app: re-publish it whenever you update the app.
 Publish it, move the PATH entry, and replace the old command files (PowerShell, from the repository root):
 
 ```powershell
