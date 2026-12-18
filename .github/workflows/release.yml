@@ -1,9 +1,9 @@
 name: Release
 
 # Pushing a tag vX.Y.Z releases DoStack X.Y.Z (MSI, DoStack.exe and ds.exe): run the tests, build the MSI, put it in a
-# draft release, then publish. The repository has immutable releases on, so a published release takes no more files;
-# the MSI must be in the release before it is published. Run it by hand with the tag to finish a release whose run
-# failed: it reuses the draft, but a release that is already published is final and needs a new version.
+# draft release, then publish, so a release is never public without its MSI. Run it by hand with the tag to finish a
+# release whose run failed: it reuses the draft. It never touches a published release, so the MSI people downloaded
+# is never swapped under them: a fix needs a new version. 0.x releases are pre-releases; promote one to latest by hand.
 on:
   push:
     tags: [ 'v*' ]
@@ -84,7 +84,7 @@ jobs:
           if( $LASTEXITCODE ) { throw "Listing the releases failed." }
           if( $existing -contains 'false' )
           {
-            throw "Release $env:TAG is already published and immutable. Tag a new version instead."
+            throw "Release $env:TAG is already published; its MSI is never replaced. Tag a new version instead."
           }
           if( -not $existing )
           {
