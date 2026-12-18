@@ -69,7 +69,7 @@ internal sealed class TrayApp : IDisposable
             _startupMessages.Add($"{spooled} task{(spooled == 1 ? " was" : "s were")} added to the Inbox from Claude Code while DoStack was not running.");
         _agent = new AgentPipeServer(r => System.Windows.Application.Current.Dispatcher.Invoke(() => AgentActions.Handle(_stack, r)));
 
-        _icon = new NotifyIcon { Icon = SystemIcons.Application, Visible = true, Text = "DoStack" };
+        _icon = new NotifyIcon { Icon = AppIcon.Tray(), Visible = true, Text = "DoStack" };
         _icon.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left) _flyout.Toggle();

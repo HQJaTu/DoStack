@@ -2,6 +2,13 @@
   <Folder Name="/Claude Code/">
     <File Path="claude-code/README.md" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="img/DoStack Logo.png" />
+    <File Path="img/dostack.ico" />
+    <File Path="README.md" />
+    <File Path="spec/SPEC.md" />
+    <File Path="spec/TODO.md" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/DoStack.App/DoStack.App.csproj" />
     <Project Path="src/DoStack.Cli/DoStack.Cli.csproj" />

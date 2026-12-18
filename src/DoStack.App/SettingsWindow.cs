@@ -23,7 +23,7 @@ internal sealed class SettingsWindow : Window
     {
         _current = current; _default = defaultLocation; _settings = settings; _store = store;
 
-        Title = "DoStack settings";
+        Title = "DoStack settings"; Icon = AppIcon.Window();
         Width = 620; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen; ShowInTaskbar = true;
 

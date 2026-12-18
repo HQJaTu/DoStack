@@ -15,6 +15,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Run one test: `dotnet test --filter "FullyQualifiedName~Pop_whole_next_level"`
 - Run the tray app: `dotnet run --project src/DoStack.App -- --replace` (in Visual Studio, put `--replace` under Debug → Launch profile → Command line arguments). The app is single-instance and holds the global hotkeys. **`--replace` asks the running instance to exit and takes over**, so a running copy never blocks a rebuild (it locks its DLLs) and nobody has to reach the tray icon, which Windows toasts can cover. Without the flag a second launch exits with code 1. The app has no console, so a startup crash only shows up as a CLR20r3 event in the Windows *Application* event log.
 
+## Working agreements with the user
+
+(Also kept in `spec/TODO.md`; Claude Code's per-user memory is keyed to the folder path and is lost if the folder is renamed.)
+
+- **PowerShell only.** Every command or doc for the user is PowerShell 7 syntax (`$env:LOCALAPPDATA`, `Copy-Item`), never `%VAR%` or bash.
+- **Live-test, then commit.** After implementing, build and run the unit tests, then give the user exact live-test steps and wait for "tested working". Commit only then. Do not ask "commit now?" first.
+- **One design question at a time**, each with a recommendation; apply the answer everywhere (all affected spec sections) before the next. A later decision supersedes an earlier one by marking it, not deleting it.
+- **Never stop or replace the user's running instance.** It holds the global hotkeys. Build to a scratch folder (`dotnet build src/DoStack.App -o <scratch>`); the user restarts with `--replace`. Renaming folders needs the app closed: ask first.
+- **Never run `ds` change commands against the user's live stack as a test**, and never write to the real spool.
+- Screenshots (`*.png` in the repo root) are never committed; `img/` holds the real logo assets.
+
 ## Naming
 
 The app is **DoStack** (formerly Work Queue); the CLI is `ds.exe` and the Claude Code commands are `/ds-*` (SPEC §10.23). Some identifiers keep the old name **on purpose**, because changing them would split devices or orphan data: the folders `...\Apps\WorkQueue` and `%LOCALAPPDATA%\WorkQueue`, the pipe `WorkQueue.Agent.<user>`, the mutex and quit-event names, and the drag format. Do not "fix" them.
@@ -29,7 +40,7 @@ The app is **DoStack** (formerly Work Queue); the CLI is `ds.exe` and the Claude
 - WinUI 3 was **not** used because no WinUI templates or workload are installed here. The WPF-vs-WinUI decision stays open until the M0 evaluation (SPEC §8).
 - The app uses WinForms only for the tray icon, so the WinForms and `System.Drawing` implicit usings are removed in the csproj to avoid type clashes with WPF. Import them explicitly where needed, as `TrayApp.cs` does.
 
-`SPEC.md` is the source of truth. Its §10 is a **decision log**: every open question is marked *Resolved* or *Deferred* with a date. A later decision that overrides an earlier one is recorded by marking the earlier one *superseded*, not by deleting it. Keep that convention when changing the spec, and update every section that an answer affects, not only §10.
+`spec/SPEC.md` is the source of truth; `spec/TODO.md` is the handover (current state, unverified items, backlog, how the user likes to work). Read both first in a new session. SPEC §10 is a **decision log**: every open question is marked *Resolved* or *Deferred* with a date. A later decision that overrides an earlier one is recorded by marking the earlier one *superseded*, not by deleting it. Keep that convention when changing the spec, and update every section that an answer affects, not only §10.
 
 ## Coding rules
 

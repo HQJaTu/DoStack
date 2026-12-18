@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\img\dostack.ico" LogicalName="dostack.ico" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <ProjectReference Include="..\DoStack.Core\DoStack.Core.csproj" />
@@ -16,6 +17,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DoStack</AssemblyName>
+    <ApplicationIcon>..\..\img\dostack.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>
