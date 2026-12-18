@@ -15,6 +15,13 @@ A Windows 11 system-tray app for people who juggle many tasks in a day. Work arr
 - **Shared across your PCs.** The stack is stored in your OneDrive (the company one on a work PC) and merged live between devices. Each device writes only its own files, so there are no sync conflicts.
 - **Light and dark theme**, following Windows by default.
 
+<p align="center">
+  <img src="img/DoStack%20-%20screenshot%201.png" alt="The DoStack panel with one task in Now and eight in the Inbox" width="380">
+  &nbsp;
+  <img src="img/DoStack%20-%20screenshot%202.png" alt="The DoStack panel with the full stack: Now, two tasks side by side in Next, three more levels and the Inbox" width="380">
+</p>
+<p align="center"><em>Left: new tasks wait in the Inbox. Right: the same tasks placed in the stack.</em></p>
+
 ## Claude Code
 
 `ds.exe` is a small command line tool that talks to the running app. With the `/ds-*` commands, Claude Code can add tasks to the Inbox (`/ds-add`, `/ds-later`), show what is next (`/ds-now`, `/ds-next`, `/ds-stack`) and, when you ask it to, change the stack (`/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit`, `/ds-move`). Setup is in [claude-code/README.md](claude-code/README.md).
@@ -41,4 +48,4 @@ An early prototype (M0): the stack, the panel, quick add, the shared OneDrive st
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
 - [claude-code/README.md](claude-code/README.md): the Claude Code commands.
 
-The app icon is `img/dostack.ico`; the logo is [img/DoStack Logo.png](img/DoStack%20Logo.png).
+The app icon is `img/dostack.ico`; the logo is [img/DoStack Logo.png](img/DoStack%20Logo.png). The screenshots are `img/DoStack - screenshot *.png`.
