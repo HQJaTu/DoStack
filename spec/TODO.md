@@ -18,6 +18,10 @@ Built, committed and **live-tested by the user in the real app**:
 - **Naming**: user-facing words are "New task" (not "capture") and "Open stack" (not "Open queue") (SPEC §10.22). The app, projects and commands are DoStack, `ds.exe`, `/ds-*` (§10.23).
 - Logo and tray icon (`img/dostack.ico`, embedded in `DoStack.exe`), `README.md`.
 
+Built and unit-tested, **waiting for the user's live test** (2026-12-18):
+
+- **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027.
+
 ## Deliberate quirks: do not "fix"
 
 - The data folders, the named pipe and the mutex keep the old name **`WorkQueue`** on purpose (`<OneDrive>\Apps\WorkQueue`, `%LOCALAPPDATA%\WorkQueue`, pipe `WorkQueue.Agent.<user>`). Renaming them would split devices or orphan data. The CLI is installed in `%LOCALAPPDATA%\DoStack\bin` (that folder is only the tool).
@@ -49,11 +53,13 @@ Built, committed and **live-tested by the user in the real app**:
 - Refusal paths of the Claude Code change commands in the real app (they are unit-tested): `/ds-move` on a task not in the stack, `/ds-place parallel` into a full Now, a wrong `--expect` word.
 - **Fluent theme**: the themed controls use WPF's `ThemeMode`, which is marked experimental in .NET 10. If it misbehaves after an SDK update, remove the `ThemeMode` line in `Theme.cs`; the app falls back to the old look with only our own colours themed.
 - Windows **high-contrast** themes are not handled.
+- **Compaction on the real OneDrive folder** with several devices: a second device loading the snapshot, and the first real deletion of a closed month (January 2027).
 
 ## Known risks
 
 - A host with a changing machine name creates one device folder per name.
-- Op logs grow about 60 KB a day until compaction and purge exist. Done and dropped tasks are never purged yet.
+- Compaction assumes two devices do not compact at the same moment (SPEC §10.24). If they do, OneDrive keeps a conflict copy of `snapshot.json`; a crossed compaction is detected and refused with "restart and try again".
+- The purge period (30 days) is a constant and the archive cannot be switched off, although SPEC §6.5 first called both configurable.
 - Old builds misread new op fields: update every machine together.
 - A task number can be reused after a wrap or change after a simultaneous clash. The mitigations are the `--expect` word and a fresh `ds stack` read before every change.
 - `NotifyIcon.Text` is limited to 63 characters.
@@ -61,14 +67,13 @@ Built, committed and **live-tested by the user in the real app**:
 ## Backlog (nothing here is requested yet; pick with the user)
 
 1. **MCP server**: `ds mcp` (stdio) so Claude Code can use the stack as tools instead of slash commands (SPEC §7.4 C4).
-2. **Compaction, purge and shared snapshots** (SPEC §6.2, §6.5): 30-day purge of done and dropped tasks, a snapshot per device, so logs stop growing.
-3. **Jira integration** (SPEC §7.5, §7.6): polling with an API token; status role plus board rank; never touches #1 Now. Site `m-files.atlassian.net`.
-4. **Time tracking** (§6.3) and **history / "oops" recovery** (§6.4).
-5. **Teams, Outlook and calendar through Graph** (§7.4): **blocked on an Entra app registration**, which is the user's own action, awaiting an admin go-ahead. Do not plan it until they report approval. New Outlook has no COM.
-6. **Triage view** (§5.5): pre-select Bottom for low-priority (⬇) items.
-7. Small UX ideas: a short grace delay before the panel hides on deactivation; editing notes in a detail pane; an optional clipboard-link suggestion in the New task box.
-8. **GitHub PRs** from an explicit list of repositories (§7.4).
-9. WPF versus WinUI 3 is still open (SPEC §8); no WinUI workload is installed here.
+2. **Jira integration** (SPEC §7.5, §7.6): polling with an API token; status role plus board rank; never touches #1 Now. Site `m-files.atlassian.net`.
+3. **Time tracking** (§6.3) and **history / "oops" recovery** (§6.4).
+4. **Teams, Outlook and calendar through Graph** (§7.4): **blocked on an Entra app registration**, which is the user's own action, awaiting an admin go-ahead. Do not plan it until they report approval. New Outlook has no COM.
+5. **Triage view** (§5.5): pre-select Bottom for low-priority (⬇) items.
+6. Small UX ideas: a short grace delay before the panel hides on deactivation; editing notes in a detail pane; an optional clipboard-link suggestion in the New task box.
+7. **GitHub PRs** from an explicit list of repositories (§7.4).
+8. WPF versus WinUI 3 is still open (SPEC §8); no WinUI workload is installed here.
 
 ## Housekeeping ideas
 

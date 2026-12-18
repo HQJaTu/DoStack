@@ -9,6 +9,7 @@ public class AppCommandTests
     [InlineData("  /EXIT  ", AppCommand.Exit)]
     [InlineData("/restart", AppCommand.Restart)]
     [InlineData("/Restart\t", AppCommand.Restart)]
+    [InlineData("/compact", AppCommand.Compact)]
     public void Whole_text_command_is_recognised(string text, AppCommand expected) =>
         Assert.Equal(expected, AppCommands.Parse(text));
 

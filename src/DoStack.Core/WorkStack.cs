@@ -454,9 +454,13 @@ public sealed class WorkStack
     /// <summary>Throws the current state away and rebuilds it from <paramref name="ops"/>, which must be the complete
     /// history in merge order. Used when ops from another device arrive "in the past" of ops already applied.
     /// The local undo history is kept.</summary>
-    public void Rebuild(IEnumerable<Op> ops)
+    public void Rebuild(IEnumerable<Op> ops) => Rebuild(new StackState(new(), new(), new(), new()), ops);
+
+    /// <summary>Like <see cref="Rebuild(IEnumerable{Op})"/>, but starts from a snapshot (SPEC §6.5): <paramref name="ops"/>
+    /// are the ops the snapshot does not contain, in merge order. The local undo history is kept.</summary>
+    public void Rebuild(StackState baseState, IEnumerable<Op> ops)
     {
-        SetState(new StackState(new(), new(), new(), new()));
+        SetState(baseState);
         Replay(ops);
     }
 

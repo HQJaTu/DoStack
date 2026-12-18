@@ -61,6 +61,7 @@ internal sealed class TrayApp : IDisposable
         {
             if (c == AppCommand.Exit) System.Windows.Application.Current.Shutdown();
             else if (c == AppCommand.Restart) Restart();
+            else if (c == AppCommand.Compact) CompactAndTell();
         };
 
         // Claude Code's door (SPEC §7.4): tasks arrive on a pipe while we run, or in the spool folder while we did not.
@@ -93,6 +94,23 @@ internal sealed class TrayApp : IDisposable
         UpdateTooltip();
 
         foreach (var m in _startupMessages) _icon.ShowBalloonTip(8000, "DoStack", m, ToolTipIcon.Warning);
+
+        // Monthly compaction (SPEC §6.5), once the message loop runs: the disk work is off the UI thread, the rest is quick.
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
+        {
+            var r = await Compact(onlyIfDue: true);
+            if (r.Failed || (r.Ran && r.Note is not null)) _icon.ShowBalloonTip(8000, "DoStack", r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
+        }));
+    }
+
+    private Task<CompactionResult> Compact(bool onlyIfDue) =>
+        _storage?.CompactAsync(onlyIfDue) ?? Task.FromResult(CompactionResult.Failure("Your stack is not being saved, so there is nothing to compact."));
+
+    // /compact typed in the New task box: always say what happened.
+    private async void CompactAndTell()
+    {
+        var r = await Compact(onlyIfDue: false);
+        _icon.ShowBalloonTip(8000, "DoStack", r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
     }
 
     // Saving a change failed (SPEC §9: never lose data silently). Throttled so a broken disk is not a balloon storm.
@@ -106,7 +124,7 @@ internal sealed class TrayApp : IDisposable
     private void OpenSettings()
     {
         var def = StorageResolver.Default(_oneDrive, _localAppData);
-        var win = new SettingsWindow(_location, def, _appSettings, _settingsStore);
+        var win = new SettingsWindow(_location, def, _appSettings, _settingsStore, async () => (await Compact(onlyIfDue: false)).Summary);
         win.ShowDialog();
         if (win.RestartRequested) Restart();
     }

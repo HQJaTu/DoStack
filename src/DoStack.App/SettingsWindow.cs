@@ -7,7 +7,8 @@ using DoStack.Infrastructure;
 namespace DoStack.App;
 
 /// <summary>Settings: where the data is stored. Changing it copies the data to the new folder (the old one is
-/// left alone) and asks the app to restart so it reads from there.</summary>
+/// left alone) and asks the app to restart so it reads from there. Also runs compaction on demand (SPEC §6.5), the
+/// mouse way to do what /compact does.</summary>
 internal sealed class SettingsWindow : Window
 {
     private readonly StorageLocation _current;
@@ -16,12 +17,16 @@ internal sealed class SettingsWindow : Window
     private readonly SettingsStore _store;
     private readonly TextBox _path = new();
     private readonly Dictionary<ThemeChoice, RadioButton> _themes = new();
+    private readonly Func<Task<string>> _compact;
+    private readonly Button _compactButton = new() { Content = "Compact now", Padding = new Thickness(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock _compactResult = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
 
     public bool RestartRequested { get; private set; }
 
-    public SettingsWindow(StorageLocation current, StorageLocation defaultLocation, AppSettings settings, SettingsStore store)
+    public SettingsWindow(StorageLocation current, StorageLocation defaultLocation, AppSettings settings, SettingsStore store,
+        Func<Task<string>> compact)
     {
-        _current = current; _default = defaultLocation; _settings = settings; _store = store;
+        _current = current; _default = defaultLocation; _settings = settings; _store = store; _compact = compact;
 
         Title = "DoStack settings"; Icon = AppIcon.Window();
         Width = 620; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
@@ -63,6 +68,18 @@ internal sealed class SettingsWindow : Window
                    "Pick a folder inside your OneDrive for Business folder to sync across devices. The app restarts to switch.",
             Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14)
         });
+
+        panel.Children.Add(Heading("Compaction"));
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"Removes finished tasks older than {DoStack.Core.Retention.PurgeAfterDays} days (a short line about each is kept in the archive) " +
+                   "and deletes old log files. It runs by itself once a month; you can also type /compact in the New task box.",
+            Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+        });
+        _compactButton.Click += async (_, _) => await CompactNow();
+        panel.Children.Add(_compactButton);
+        panel.Children.Add(_compactResult);
+        panel.Children.Add(new Border { Height = 16 });
 
         var useDefault = new Button { Content = "Reset to default", ToolTip = _default.Root, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0) };
         useDefault.Click += (_, _) => _path.Text = _default.Root;
@@ -133,6 +150,14 @@ internal sealed class SettingsWindow : Window
         if (!Persist(custom)) return;
         RestartRequested = true;
         DialogResult = true; Close();
+    }
+
+    private async Task CompactNow()
+    {
+        _compactButton.IsEnabled = false;
+        _compactResult.Text = "Compacting…"; _compactResult.Visibility = Visibility.Visible;
+        _compactResult.Text = await _compact();
+        _compactButton.IsEnabled = true;
     }
 
     private bool Persist(string? custom)

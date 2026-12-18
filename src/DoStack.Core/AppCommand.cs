@@ -1,8 +1,8 @@
 namespace DoStack.Core;
 
 /// <summary>Commands typed into the quick-capture box instead of a task (SPEC §5.3). They exist so the app can be
-/// quit or restarted without the tray icon, which Windows toasts can cover.</summary>
-public enum AppCommand { None, Exit, Restart }
+/// quit or restarted without the tray icon, which Windows toasts can cover. /compact runs compaction now (SPEC §6.5).</summary>
+public enum AppCommand { None, Exit, Restart, Compact }
 
 public static class AppCommands
 {
@@ -11,6 +11,7 @@ public static class AppCommands
     {
         "/exit" => AppCommand.Exit,
         "/restart" => AppCommand.Restart,
+        "/compact" => AppCommand.Compact,
         _ => AppCommand.None,
     };
 }

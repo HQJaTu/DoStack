@@ -77,6 +77,7 @@ internal sealed class CaptureWindow : Window
     {
         AppCommand.Exit => "Enter = quit DoStack · Esc = cancel",
         AppCommand.Restart => "Enter = restart DoStack · Esc = cancel",
+        AppCommand.Compact => "Enter = compact the data (remove finished tasks older than 30 days) · Esc = cancel",
         _ => _draftKept && _input.Text.Length > 0 ? "Draft kept from earlier · Enter = save to Inbox · Esc = discard"
                                                   : "Enter = save to Inbox · Esc = cancel  ·  /exit quits, /restart restarts",
     };
@@ -89,7 +90,7 @@ internal sealed class CaptureWindow : Window
         _link.Visibility = url is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>Raised when the box held a command (/exit, /restart) instead of a task. The host carries it out.</summary>
+    /// <summary>Raised when the box held a command (/exit, /restart, /compact) instead of a task. The host carries it out.</summary>
     public event Action<AppCommand>? CommandEntered;
 
     private void Save()

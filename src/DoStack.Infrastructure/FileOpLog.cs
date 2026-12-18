@@ -44,7 +44,9 @@ internal static class LogJson
 /// </summary>
 public sealed class FileOpLog
 {
-    public const int FormatVersion = 2;
+    /// <summary>2: id-anchored ops with clock stamps. 3: also reads the shared snapshot, so its op files may be deleted by
+    /// compaction (SPEC §6.5). Compaction keeps old files while a device on an older format is still in use.</summary>
+    public const int FormatVersion = 3;
 
     public FileOpLog(string root, string deviceName)
     {
@@ -61,7 +63,7 @@ public sealed class FileOpLog
     {
         Directory.CreateDirectory(DeviceDirectory);
         var deviceFile = Path.Combine(DeviceDirectory, "device.json");
-        if (!File.Exists(deviceFile))
+        if (DevicesReader.ReadFormatVersion(deviceFile) < FormatVersion) // new, or written by an older build: say what reads it now
             File.WriteAllText(deviceFile, JsonSerializer.Serialize(
                 new { formatVersion = FormatVersion, name = DeviceName, createdUtc = DateTime.UtcNow }, LogJson.Options));
     }
@@ -97,6 +99,9 @@ public sealed class DevicesReader
 {
     private sealed record Cached(long Length, DateTime WriteUtc, List<StampedOp> Entries, int Skipped);
 
+    /// <summary>One device's op file as compaction sees it. <see cref="Month"/> is <c>yyyy-MM</c> from the file name.</summary>
+    public sealed record OpFile(string Path, string Device, string Month, DateTime WriteUtc, int Count, long MaxSeq, int Skipped);
+
     private readonly string _devicesDir;
     private readonly Dictionary<string, Cached> _cache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -107,8 +112,49 @@ public sealed class DevicesReader
     {
         var all = new List<StampedOp>();
         var skipped = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(_devicesDir)) return (all, skipped);
+        foreach (var (_, device, c) in ReadFiles(excludeDevice))
+        {
+            all.AddRange(c.Entries);
+            if (c.Skipped > 0) skipped[device] = skipped.GetValueOrDefault(device) + c.Skipped;
+        }
+        return (all, skipped);
+    }
 
+    /// <summary>Every device's op files with what they contain, for compaction to decide which ones it may delete.</summary>
+    public List<OpFile> OpFiles() => ReadFiles(null).Select(f =>
+    {
+        var name = Path.GetFileNameWithoutExtension(f.Path); // ops-yyyy-MM
+        return new OpFile(f.Path, f.Device, name.Length > 4 ? name[4..] : "", f.Cached.WriteUtc, f.Cached.Entries.Count,
+            f.Cached.Entries.Select(e => e.Seq).DefaultIfEmpty(0).Max(), f.Cached.Skipped);
+    }).ToList();
+
+    /// <summary>The format version each device folder's <c>device.json</c> declares (0 if it has none), and when that
+    /// device last wrote an op file.</summary>
+    public List<(string Device, int FormatVersion, DateTime? LastWriteUtc)> Devices()
+    {
+        if (!Directory.Exists(_devicesDir)) return new();
+        return Directory.EnumerateDirectories(_devicesDir).Select(dir => (
+            Path.GetFileName(dir),
+            ReadFormatVersion(Path.Combine(dir, "device.json")),
+            Directory.EnumerateFiles(dir, "ops-*.jsonl").Select(f => (DateTime?)File.GetLastWriteTimeUtc(f)).DefaultIfEmpty(null).Max()))
+            .ToList();
+    }
+
+    /// <summary>The <c>formatVersion</c> in a <c>device.json</c>; 0 if the file is missing or unreadable.</summary>
+    public static int ReadFormatVersion(string deviceFile)
+    {
+        try
+        {
+            if (!File.Exists(deviceFile)) return 0;
+            using var doc = JsonDocument.Parse(File.ReadAllText(deviceFile));
+            return doc.RootElement.TryGetProperty("formatVersion", out var v) && v.TryGetInt32(out var n) ? n : 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return 0; }
+    }
+
+    private IEnumerable<(string Path, string Device, Cached Cached)> ReadFiles(string? excludeDevice)
+    {
+        if (!Directory.Exists(_devicesDir)) yield break;
         foreach (var dir in Directory.EnumerateDirectories(_devicesDir))
         {
             var device = Path.GetFileName(dir);
@@ -116,12 +162,9 @@ public sealed class DevicesReader
             foreach (var file in Directory.EnumerateFiles(dir, "ops-*.jsonl"))
             {
                 var c = Read(file, device);
-                if (c is null) continue;
-                all.AddRange(c.Entries);
-                if (c.Skipped > 0) skipped[device] = skipped.GetValueOrDefault(device) + c.Skipped;
+                if (c is not null) yield return (file, device, c);
             }
         }
-        return (all, skipped);
     }
 
     private Cached? Read(string file, string device)
