@@ -170,6 +170,8 @@ internal sealed class FlyoutWindow : Window
         // Declared after `selected` so it wins: a header is never painted as selected, however it got selected.
         var headerPlain = new DataTrigger { Binding = new Binding(nameof(Row.Header)), Value = true };
         headerPlain.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.Transparent, "bd"));
+        // The text too: `selected` makes it white, which vanishes on the light window (seen on "#1 NOW" in an empty list).
+        headerPlain.Setters.Add(new Setter(TextElement.ForegroundProperty, new DynamicResourceExtension("Ds.Header"), "bd"));
         template.Triggers.Add(headerPlain);
 
         var s = new Style(typeof(ListBoxItem));
