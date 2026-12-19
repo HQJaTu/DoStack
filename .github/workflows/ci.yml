@@ -56,6 +56,9 @@ jobs:
       # sonar.scm.exclusions.disabled: the scanner reads .gitignore through JGit, which cannot read a SHA-256 repository
       # (CorruptObjectException on the index; the analysis of main failed on it). bin/ and obj/ are excluded by hand
       # instead, which is all .gitignore would have taken out of the analysis.
+      # sonar.scm.disabled on pushes to main: the analysis of a branch blames every file through JGit, which cuts the
+      # SHA-256 commit id to 40 characters and fails ("Missing unknown <id>"). Pull requests work with git, and keep
+      # it, because it is how SonarQube knows which lines a pull request changed.
       - name: Build, test and analyse
         shell: pwsh
         env:
@@ -63,12 +66,14 @@ jobs:
         run: |
           dotnet tool install --global dotnet-sonarscanner --version 12.2.0
           if( $LASTEXITCODE ) { throw "Installing the scanner failed." }
+          $scm = @()
+          if( $env:GITHUB_EVENT_NAME -ne 'pull_request' ) { $scm += '/d:sonar.scm.disabled=true' }
           dotnet sonarscanner begin `
             /k:"HQJaTu_DoStack" /o:"hqjatu" /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/*/coverage.opencover.xml" `
             /d:sonar.exclusions="img/**,artifacts/**,**/bin/**,**/obj/**" `
-            /d:sonar.scm.exclusions.disabled=true
+            /d:sonar.scm.exclusions.disabled=true @scm
           if( $LASTEXITCODE ) { throw "The scanner's begin step failed." }
           dotnet build --configuration Release
           if( $LASTEXITCODE ) { throw "The build failed." }
