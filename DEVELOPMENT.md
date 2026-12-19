@@ -16,7 +16,7 @@ dotnet run --project src/DoStack.App -- --replace
 ## Making a change
 
 1. Work on a branch. `main` is protected: nobody pushes to it directly, admins included.
-2. Open a pull request to `main`. CI runs the tests, builds a test MSI (`0.0.<run number>`, kept as the run's artifact) and runs a [SonarQube Cloud](https://sonarcloud.io/project/overview?id=HQJaTu_DoStack) analysis, which comments on the pull request.
+2. Open a pull request to `main`. CI runs the tests, builds a test MSI (`0.0.<run number>`, kept as the run's artifact) and runs a [SonarQube Cloud](https://sonarcloud.io/project/overview?id=HQJaTu_DoStack) analysis, which comments on the pull request. Its quality gate (*SonarCloud Code Analysis*) must pass before the merge, like the other checks: no new bugs or vulnerabilities, and tests covering at least 80% of the lines you change.
 3. Add labels before merging:
    - **What kind of change**, for the release notes: `enhancement`, `bug` or `documentation`.
    - **Which version**, if not the next patch: see the table below.
