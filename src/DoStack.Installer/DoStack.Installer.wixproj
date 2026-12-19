@@ -9,7 +9,9 @@
     <Version Condition="'$(Version)' == ''">0.0.1</Version>
     <!-- DoStack.exe and ds.exe, published self-contained into one folder by build/Build-Msi.ps1. -->
     <DoStackPublishDir Condition="'$(DoStackPublishDir)' == ''">$(MSBuildProjectDirectory)\..\..\artifacts\publish</DoStackPublishDir>
-    <DefineConstants>ProductVersion=$(Version);PublishDir=$(DoStackPublishDir)</DefineConstants>
+    <!-- LogoIcon: from the logo set in Directory.Build.props, the same icon the app uses. A full file path, because a
+         define ending in a backslash can escape the quote after it on a command line. -->
+    <DefineConstants>ProductVersion=$(Version);PublishDir=$(DoStackPublishDir);LogoIcon=$(DoStackLogoDir)dostack.ico</DefineConstants>
     <OutputName>DoStack-$(Version)</OutputName>
     <!-- Both are false alarms for a package that installs per user or for everyone. ICE91 warns about files in a
          per-user folder; ICE57 sees the Start menu shortcut as per-user data next to an HKMU keypath. In this package

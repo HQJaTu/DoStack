@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/DoStack%20Logo.png" alt="DoStack logo" width="240">
+  <img src="img/Logo%20ver1/DoStack%20Logo.png" alt="DoStack logo" width="240">
 </p>
 
 # DoStack
@@ -48,4 +48,4 @@ An early prototype (M0): the stack, the panel, quick add, the shared OneDrive st
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
 - [claude-code/README.md](claude-code/README.md): the Claude Code commands.
 
-The app icon is `img/dostack.ico`; the logo is [img/DoStack Logo.png](img/DoStack%20Logo.png). The screenshots are `img/DoStack - screenshot *.png`.
+The app icon is `img/Logo ver1/dostack.ico`; the logo is [img/Logo ver1/DoStack Logo.png](img/Logo%20ver1/DoStack%20Logo.png). A second logo set, not in use yet, is in `img/Logo ver2`. The screenshots are `img/DoStack - screenshot *.png`.

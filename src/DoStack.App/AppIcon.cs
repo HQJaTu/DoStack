@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace DoStack.App;
 
-/// <summary>The app logo (img/dostack.ico), embedded in the exe. The .ico holds 16 to 256 px, so Windows picks the sharp size for the screen's DPI.</summary>
+/// <summary>The app logo (dostack.ico of the logo set in Directory.Build.props), embedded in the exe. The .ico holds 16 to 256 px, so Windows picks the sharp size for the screen's DPI.</summary>
 internal static class AppIcon
 {
     private const string ResourceName = "dostack.ico";

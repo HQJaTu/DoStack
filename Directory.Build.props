@@ -1,0 +1,7 @@
+<Project>
+  <!-- The logo set in use: a folder under img\ holding dostack.ico (app, tray, installer). Each set keeps the same file
+       names, so switching to another set is this one line, plus the README and DoStack.slnx links. -->
+  <PropertyGroup>
+    <DoStackLogoDir>$(MSBuildThisFileDirectory)img\Logo ver1\</DoStackLogoDir>
+  </PropertyGroup>
+</Project>

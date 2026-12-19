@@ -17,7 +17,7 @@
 
 		<MajorUpgrade DowngradeErrorMessage="A newer version of DoStack is already installed." />
 
-		<Icon Id="DoStackIcon" SourceFile="$(sys.SOURCEFILEDIR)..\..\img\dostack.ico" />
+		<Icon Id="DoStackIcon" SourceFile="$(var.LogoIcon)" />
 		<Property Id="ARPPRODUCTICON" Value="DoStackIcon" />
 		<SetProperty Id="ARPINSTALLLOCATION" Value="[APPLICATIONFOLDER]" After="CostFinalize" Sequence="execute" />
 
