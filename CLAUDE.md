@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Naming
 
-The app is **DoStack** (formerly Work Queue); the CLI is `ds.exe` and the Claude Code commands are `/ds-*` (SPEC §10.23). Every name on disk and in Windows is DoStack too (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, the pipe `DoStack.Agent.<user>`, the mutex and quit event. They are defined once in `AppFolders`. The old `WorkQueue` name survives only as `AppFolders.LegacyName`, which `LegacyMigration` uses at startup to copy old data over once. The old folders are never moved or deleted.
+The app is **DoStack** (formerly Work Queue); the CLI is `ds.exe` and the Claude Code commands are `/ds-*` (SPEC §10.23). Every name on disk and in Windows is DoStack too (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, the pipe `DoStack.Agent.<user>`, the mutex and quit event. They are defined once in `AppFolders`. The one-time copy from the old `WorkQueue` folders (`LegacyMigration`) was removed on 2026-12-19, so nothing in the code uses the old name any more (SPEC §10.25). The `Legacy*` op types in `OpTypes` are something else: replay of the first journal format, and they stay.
 
 ## Code layout
 
