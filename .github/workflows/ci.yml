@@ -28,6 +28,51 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
 
+  sonarqube:
+    name: SonarQube Cloud
+    # Static analysis of code whose tests fail tells the less interesting half of the story, so wait for the tests.
+    needs: test
+    # Secrets are withheld from pull requests opened off a fork, so the scan would fail on the missing token rather than
+    # on anything about the code.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Windows: the scanner for .NET watches the real build, and the projects only build on Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          # Sonar finds "new code" with git blame, which a shallow clone cannot answer: every line would look new.
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0
+        with:
+          dotnet-version: 10.0.x
+
+      # The scanner for .NET takes its settings on the begin step; it does not read sonar-project.properties. It
+      # wraps the build: begin, then build and test, then end, which uploads the analysis. Automatic Analysis must
+      # be off in SonarQube Cloud, or the end step is refused.
+      # Coverage: coverlet (already in the test projects) writes OpenCover, which Sonar reads; the "Sonar way" gate
+      # wants 80% coverage of new code, and without a report every change counts as 0%.
+      # The installer is not in the solution, and img/ and artifacts/ hold no code.
+      - name: Build, test and analyse
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet tool install --global dotnet-sonarscanner --version 12.2.0
+          if( $LASTEXITCODE ) { throw "Installing the scanner failed." }
+          dotnet sonarscanner begin `
+            /k:"HQJaTu_DoStack" /o:"hqjatu" /d:sonar.host.url="https://sonarcloud.io" `
+            /d:sonar.token="$env:SONAR_TOKEN" `
+            /d:sonar.cs.opencover.reportsPaths="**/TestResults/*/coverage.opencover.xml" `
+            /d:sonar.exclusions="img/**,artifacts/**"
+          if( $LASTEXITCODE ) { throw "The scanner's begin step failed." }
+          dotnet build --configuration Release
+          if( $LASTEXITCODE ) { throw "The build failed." }
+          dotnet test --configuration Release --no-build --collect "XPlat Code Coverage;Format=opencover"
+          if( $LASTEXITCODE ) { throw "The tests failed." }
+          dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
+          if( $LASTEXITCODE ) { throw "The scanner's end step failed." }
+
   msi:
     name: Build MSI
     needs: test
