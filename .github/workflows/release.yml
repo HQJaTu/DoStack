@@ -1,32 +1,31 @@
 name: Release
 
-# Pushing a tag vX.Y.Z releases DoStack X.Y.Z (MSI, DoStack.exe and ds.exe): run the tests, build the MSI, put it in a
-# draft release, then publish, so a release is never public without its MSI. Run it by hand with the tag to finish a
-# release whose run failed: it reuses the draft. It never touches a published release, so the MSI people downloaded
-# is never swapped under them: a fix needs a new version. Every release is published as the latest, 0.x included
-# (decided 2026-12-18; promoting each pre-release by hand was a step nobody needs). With immutable releases on, the
-# release is locked at that moment, which is why the MSI goes in while it is still a draft.
+# Publishing a GitHub release on a tag vX.Y.Z (tag.yml makes one for every merge to main) builds DoStack X.Y.Z (MSI,
+# DoStack.exe and ds.exe) from that tag and attaches the MSI to the release. The release notes are written by hand
+# when the release is made; this workflow never changes them. The release is public for the few minutes the build
+# takes before the MSI is there. This needs immutable releases off (decided 2026-12-19): an immutable release takes
+# no files after publishing, which is what left v0.1.0 empty. Run it by hand with the tag to rebuild a release's MSI
+# (for example after a failed run); that replaces the MSI, so only do it before anyone installed the first one.
 on:
-  push:
-    tags: [ 'v*' ]
+  release:
+    types: [ published ]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to release, e.g. v1.2.3'
+        description: 'Tag of a published release, e.g. v1.2.3'
         required: true
         type: string
 
 permissions:
-  contents: write  # to create and publish the release
+  contents: write  # to attach the MSI
 
-# Two runs for one tag would race to create the same draft.
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release-${{ inputs.tag || github.event.release.tag_name }}
   cancel-in-progress: false
 
 jobs:
   release:
-    name: Build MSI and publish the release
+    name: Build and attach the MSI
     runs-on: windows-latest
     steps:
       # The tag reaches the scripts through the environment, never pasted into them, so a tag name cannot inject script.
@@ -34,7 +33,7 @@ jobs:
         id: version
         shell: pwsh
         env:
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           if( $env:TAG -notmatch '^v(\d+\.\d+\.\d+)$' )
           {
@@ -71,30 +70,13 @@ jobs:
           path: ${{ steps.msi.outputs.path }}
           if-no-files-found: error
 
-      # gh comes with the runner. --clobber: a rerun replaces the MSI of its own failed attempt in the draft.
-      # Publishing is the last step, so the release is never public without its MSI.
-      - name: Publish the release with the MSI
+      # gh comes with the runner. --clobber: a rerun replaces the MSI of its own failed attempt.
+      - name: Attach the MSI to the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-          VERSION: ${{ steps.version.outputs.version }}
           MSI: ${{ steps.msi.outputs.path }}
         run: |
-          $repo = $env:GITHUB_REPOSITORY
-          $existing = gh api "repos/$repo/releases" --paginate --jq '.[] | select(.tag_name == env.TAG) | .draft'
-          if( $LASTEXITCODE ) { throw "Listing the releases failed." }
-          if( $existing -contains 'false' )
-          {
-            throw "Release $env:TAG is already published; its MSI is never replaced. Tag a new version instead."
-          }
-          if( -not $existing )
-          {
-            gh release create $env:TAG --draft --verify-tag --title "DoStack $env:VERSION" --generate-notes --repo $repo
-            if( $LASTEXITCODE ) { throw "Creating the draft release failed." }
-          }
-          gh release upload $env:TAG $env:MSI --clobber --repo $repo
-          if( $LASTEXITCODE ) { throw "Uploading the MSI failed." }
-          # --prerelease=false too: a draft left by an older run of this workflow may still be marked pre-release.
-          gh release edit $env:TAG --draft=false --prerelease=false --latest --repo $repo
-          if( $LASTEXITCODE ) { throw "Publishing the release failed." }
+          gh release upload $env:TAG $env:MSI --clobber --repo $env:GITHUB_REPOSITORY
+          if( $LASTEXITCODE ) { throw "Attaching the MSI to release $env:TAG failed. Is the release immutable?" }

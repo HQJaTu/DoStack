@@ -1,0 +1,12 @@
+# Groups the pull requests in GitHub's "Generate release notes" by label. The generated list is the starting point:
+# a release gets a short written summary above it (what changed for the user, what to do after upgrading).
+changelog:
+  categories:
+    - title: New features
+      labels: [ enhancement ]
+    - title: Fixes
+      labels: [ bug ]
+    - title: Documentation
+      labels: [ documentation ]
+    - title: Other changes
+      labels: [ '*' ]
