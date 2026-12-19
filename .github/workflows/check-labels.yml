@@ -1,0 +1,34 @@
+name: Check labels
+
+# A pull request may carry at most one of major-release, minor-release and no-tag, the labels tag.yml reads when it is
+# merged. Two of them would make the version a guess, so this check fails and main's protection blocks the merge.
+on:
+  pull_request:
+    branches: [ main ]
+    types: [ opened, reopened, synchronize, labeled, unlabeled ]
+
+permissions:
+  contents: read
+
+jobs:
+  labels:
+    name: Version label
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: At most one version label
+        shell: bash
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          mapfile -t labels < <(jq -r '.[]' <<< "$LABELS")
+          next=$(.github/scripts/next-version.sh v0.0.0 "${labels[@]}")
+          echo "Labels: ${labels[*]:-(none)}"
+          case "$next" in
+            "") echo "This merge will not be tagged (no-tag)." ;;
+            v1.0.0) echo "This merge will be tagged as the next major version." ;;
+            v0.1.0) echo "This merge will be tagged as the next minor version." ;;
+            *) echo "This merge will be tagged as the next patch version." ;;
+          esac
