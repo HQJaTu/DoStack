@@ -98,7 +98,7 @@ public sealed class WorkStack
     /// own level, if it was alone there). Recorded as "before the level that contains X", not as an index.</summary>
     public PlaceResult PlaceAt(Guid id, int levelIndex)
     {
-        var item = Find(id, out var where);
+        var item = Find(id, out _);
         if (item is null) return PlaceResult.NotFound;
         var others = _levels.Where(l => !(l.Count == 1 && l[0] == item)).ToList();
         return PlaceBefore(id, levelIndex >= 0 && levelIndex < others.Count ? others[levelIndex][0].Id : null);
@@ -311,7 +311,8 @@ public sealed class WorkStack
             if (string.CompareOrdinal(notes, i, text, 0, text.Length) != 0) continue;
             int end = i + text.Length;
             if ((i > 0 && notes[i - 1] != '\n') || (end < notes.Length && notes[end] != '\n')) continue;
-            return i > 0 ? notes.Remove(i - 1, text.Length + 1) : end < notes.Length ? notes.Remove(0, text.Length + 1) : "";
+            if (i > 0) return notes.Remove(i - 1, text.Length + 1); // with the newline before it
+            return end < notes.Length ? notes.Remove(0, text.Length + 1) : ""; // first block: with the newline after it
         }
         return notes;
     }
@@ -480,15 +481,15 @@ public sealed class WorkStack
                 case OpTypes.JoinNext: JoinNext(id); break;
                 case OpTypes.Bottom: Bottom(id); break;
                 case OpTypes.PlaceBefore: PlaceBefore(id, op.AnchorId); break;
-                case OpTypes.JoinOf: if (op.AnchorId is Guid a) JoinLevelOf(id, a); break;
+                case OpTypes.JoinOf: { if (op.AnchorId is Guid a) JoinLevelOf(id, a); } break;
                 case OpTypes.Move: Move(id, op.Direction ?? 0); break;
                 case OpTypes.Done: Done(id); break;
                 case OpTypes.Drop: Drop(id); break;
-                case OpTypes.DoneLevelOf: if (op.AnchorId is Guid b) DoneLevelOf(b); break;
+                case OpTypes.DoneLevelOf: { if (op.AnchorId is Guid b) DoneLevelOf(b); } break;
                 case OpTypes.Wait: Wait(id, op.WaitingOn ?? ""); break;
                 case OpTypes.Edit: Edit(id, op.Title ?? ""); break;
                 case OpTypes.AppendNote: AppendNote(id, op.Notes ?? ""); break;
-                case OpTypes.Restore: if (op.Entries is not null) ApplyRestore(op.Entries); break;
+                case OpTypes.Restore: { if (op.Entries is not null) ApplyRestore(op.Entries); } break;
 
                 case OpTypes.LegacyPlaceAt: PlaceAt(id, op.Index ?? 0); break;
                 case OpTypes.LegacyJoin: Join(id, op.Index ?? 0); break;

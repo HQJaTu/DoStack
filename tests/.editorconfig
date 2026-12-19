@@ -1,0 +1,5 @@
+# Test code only.
+[*.cs]
+# CA1861 asks for constant arrays to be hoisted into static readonly fields, for speed in code that runs often.
+# Expected values written inline (Assert.Equal(new[] { "a", "b" }, ...)) read better and cost nothing in a test.
+dotnet_diagnostic.CA1861.severity = none

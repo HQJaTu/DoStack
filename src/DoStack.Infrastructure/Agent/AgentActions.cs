@@ -68,9 +68,9 @@ public static class AgentActions
             case AgentRequest.OpMove: return Move(stack, item, what, r);
             case AgentRequest.OpEdit:
                 var old = item.Title;
-                return stack.Edit(item.Id, r.Text!)
-                    ? new AgentReply(true, Text: old == item.Title ? $"{what} already has that title." : $"Renamed T{item.Number}: \"{old}\" -> \"{item.Title}\". Ctrl+Z in the panel undoes it.")
-                    : new AgentReply(false, $"{what} could not be renamed.");
+                if (!stack.Edit(item.Id, r.Text!)) return new AgentReply(false, $"{what} could not be renamed.");
+                if (old == item.Title) return new AgentReply(true, Text: $"{what} already has that title.");
+                return new AgentReply(true, Text: $"Renamed T{item.Number}: \"{old}\" -> \"{item.Title}\". Ctrl+Z in the panel undoes it.");
         }
 
         bool ok; string done;

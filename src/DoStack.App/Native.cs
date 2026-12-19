@@ -19,7 +19,8 @@ internal static class Native
     public static bool IsOwn(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return false;
-        GetWindowThreadProcessId(hwnd, out var pid);
+        // 0 means the window is gone; pid is then 0 too, which is never this process.
+        _ = GetWindowThreadProcessId(hwnd, out var pid);
         return pid == (uint)Environment.ProcessId;
     }
 
@@ -27,10 +28,12 @@ internal static class Native
     {
         if (hwnd == IntPtr.Zero) return ("", "");
         var sb = new StringBuilder(512);
-        GetWindowText(hwnd, sb, sb.Capacity);
-        GetWindowThreadProcessId(hwnd, out var pid);
+        // Context for a new task, nothing more: a window that is gone or has no title gives empty text.
+        _ = GetWindowText(hwnd, sb, sb.Capacity);
+        _ = GetWindowThreadProcessId(hwnd, out var pid);
         string name = "";
-        try { name = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { }
+        try { name = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { /* the process has exited: no name */ }
         return (name, sb.ToString());
     }
 }

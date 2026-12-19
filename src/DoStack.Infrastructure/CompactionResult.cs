@@ -9,7 +9,16 @@ public sealed record CompactionResult(bool Ran, int Purged, int FilesDeleted, st
     public static CompactionResult NotRun(string why) => new(false, 0, 0, why);
     public static CompactionResult Failure(string why) => new(false, 0, 0, why, Failed: true);
 
-    public string Summary => !Ran ? Note ?? "Nothing was done." :
-        $"Compacted. Removed {Purged} finished task{(Purged == 1 ? "" : "s")} older than {DoStack.Core.Retention.PurgeAfterDays} days " +
-        $"and {FilesDeleted} old log file{(FilesDeleted == 1 ? "" : "s")}." + (Note is null ? "" : "\n" + Note);
+    public string Summary
+    {
+        get
+        {
+            if (!Ran) return Note ?? "Nothing was done.";
+            var text = $"Compacted. Removed {Count(Purged, "finished task")} older than {DoStack.Core.Retention.PurgeAfterDays} days " +
+                       $"and {Count(FilesDeleted, "old log file")}.";
+            return Note is null ? text : text + "\n" + Note;
+        }
+    }
+
+    private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 }

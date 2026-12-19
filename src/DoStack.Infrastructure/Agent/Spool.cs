@@ -28,7 +28,7 @@ public sealed class Spool(string folder)
         {
             AddRequest? req = null;
             try { req = JsonSerializer.Deserialize<AddRequest>(File.ReadAllText(file), AddRequest.Json)?.Check().Request; }
-            catch (Exception ex) when (ex is JsonException or IOException) { }
+            catch (Exception ex) when (ex is JsonException or IOException) { /* req stays null: the file is set aside below */ }
             if (req is null) { MoveAside(file); continue; }
             if (!add(req)) continue;
             File.Delete(file); added++;
@@ -38,6 +38,7 @@ public sealed class Spool(string folder)
 
     private static void MoveAside(string file)
     {
-        try { File.Move(file, file + ".bad", overwrite: true); } catch (IOException) { }
+        try { File.Move(file, file + ".bad", overwrite: true); }
+        catch (IOException) { /* locked or gone: it is tried again at the next start */ }
     }
 }
