@@ -31,16 +31,11 @@ internal sealed class TrayApp : IDisposable
 
     public TrayApp()
     {
-        // Restore the queue before any window looks at it (SPEC §6.2). Data from before the rename to DoStack is copied
-        // over once, before anything reads the new folders (SPEC §10.25).
-        try { LegacyMigration.CopyLocalSettings(_localAppData); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { _startupMessages.Add($"Your settings could not be copied from the old WorkQueue folder: {ex.Message}"); }
+        // Restore the queue before any window looks at it (SPEC §6.2).
         _appSettings = _settingsStore.Load();
         _location = StorageResolver.Resolve(_appSettings, _oneDrive, _localAppData);
         try
         {
-            if (LegacyMigration.CopyData(_location, _localAppData) is string moved) _startupMessages.Add(moved);
             // Other devices' changes arrive on watcher/timer threads; the stack belongs to the UI thread.
             _storage = QueueStorage.Open(_stack, _location, Environment.MachineName,
                 post: a => System.Windows.Application.Current.Dispatcher.BeginInvoke(a));
@@ -70,8 +65,8 @@ internal sealed class TrayApp : IDisposable
         };
 
         // Claude Code's door (SPEC §7.4): tasks arrive on a pipe while we run, or in the spool folder while we did not.
-        var spooled = new[] { Spool.DefaultFolder(_localAppData), Spool.LegacyFolder(_localAppData) }
-            .Sum(f => new Spool(f).Drain(r => { AgentActions.Handle(_stack, AgentRequest.ForAdd(r)); return true; }));
+        var spooled = new Spool(Spool.DefaultFolder(_localAppData))
+            .Drain(r => { AgentActions.Handle(_stack, AgentRequest.ForAdd(r)); return true; });
         if (spooled > 0)
             _startupMessages.Add($"{spooled} task{(spooled == 1 ? " was" : "s were")} added to the Inbox from Claude Code while DoStack was not running.");
         _agent = new AgentPipeServer(r => System.Windows.Application.Current.Dispatcher.Invoke(() => AgentActions.Handle(_stack, r)));
