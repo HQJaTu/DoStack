@@ -40,7 +40,6 @@ Built and **live-tested** (2026-12-19):
 - **Versioning:** the version comes from the release tag. Tag `v1.2.3` → MSI `1.2.3`, and the exes get the same version. CI builds (not releases) are `0.0.<run number>`, so they always sort below a real release.
 - **Not signed.** There is no code-signing certificate, so SmartScreen and some corporate policies will warn about or block the MSI. Signing is a later step: it needs a certificate and a secret in GitHub.
 - **WiX licence:** WiX Toolset 6 is free under the Open Source Maintenance Fee terms, which ask commercial users above a revenue threshold to pay a fee. Check whether that applies before the MSI is used for company-wide distribution.
-- **After the user installs the MSI on this machine:** remove the hand-copied `ds.exe` from `$env:LOCALAPPDATA\DoStack\bin` and that folder from the user PATH. Otherwise the old copy shadows the installed one, and an old `ds.exe` cannot reach a new app.
 
 ### Handover: testing the pipelines on a machine with GitHub access
 

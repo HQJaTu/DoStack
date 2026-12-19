@@ -1,6 +1,26 @@
-# Claude Code integration: `/ds-*` commands
+# Claude Code integration
 
-Twelve commands to use the DoStack without leaving Claude Code (SPEC §7.4, step C1):
+Claude Code can use DoStack in two ways. Both go through `ds.exe` to the running app and follow the same rules.
+
+- **[MCP tools](#mcp-tools-ds-mcp)** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it. Easiest with the MSI installed: one command to set up, nothing to copy.
+- **[`/ds-*` commands](#ds--commands)**: you type exactly what should happen. They are files copied from this repository.
+
+Use either or both.
+
+## Quick start with the MSI
+
+The MSI puts `ds.exe` on your PATH. In PowerShell:
+
+```powershell
+claude mcp add --scope user dostack -- ds mcp
+claude mcp list
+```
+
+`claude mcp list` should show `dostack: ds mcp - ✓ Connected`. Start a new Claude Code session and ask "what's next?". For the permissions to allow, see [Permissions](#mcp-tools-ds-mcp) below. For the commands as well, do step 2 of the [one-time setup](#one-time-setup-per-machine).
+
+## `/ds-*` commands
+
+Twelve commands to use DoStack without leaving Claude Code (SPEC §7.4, step C1):
 
 | Command | What it does |
 |---|---|
@@ -36,7 +56,7 @@ They need the app running and are never spooled.
 
 Commands are for PowerShell. The `dotnet publish` and `Copy-Item` lines use paths relative to the repository root, so start with `cd` to your clone of this repository (a fresh terminal tab opens in your home folder). The PATH line works from anywhere.
 
-1. Publish the command line tool to a folder on your PATH, and add that folder to your user PATH:
+1. **Skip this step if you installed the MSI**: it already put `ds.exe` on your PATH, and a second copy would shadow it. Otherwise publish the command line tool to a folder on your PATH, and add that folder to your user PATH:
    ```powershell
    $bin = "$env:LOCALAPPDATA\DoStack\bin"
    dotnet publish src/DoStack.Cli -c Release -o $bin
@@ -63,7 +83,7 @@ Besides the commands, `ds.exe` is an MCP server (SPEC §7.4 C4). With it, Claude
 conversation calls for it, without a slash command: "what's next?", "add that to my stack", "mark T15 done".
 The commands keep working; use whichever you like.
 
-Set it up once per machine (it needs `ds` on the PATH, which the MSI installer does):
+Set it up once per machine (it needs `ds` on the PATH, which the MSI installer does, or step 1 of the one-time setup):
 
 ```powershell
 claude mcp add --scope user dostack -- ds mcp
@@ -92,21 +112,3 @@ it is the lock. Add these to the `allow` list under `permissions` in `$env:USERP
 ```
 
 In **auto mode** Claude Code does not prompt for a call that matches what you asked for, so "drop T18" runs at once without a prompt (seen 2026-12-19). The prompt then guards only the changes you did not ask for, and DoStack's own checks still apply: the `expect` word, and Now only with `instructed_by_user`.
-
-## Upgrading from the old `wq` / `/wq-*` names
-
-The app was renamed DoStack. The tool now lives in `DoStack\bin`, and since 2026-12-18 the data folders and the pipe are called DoStack too, so an old `ds.exe` cannot reach a new app: re-publish it whenever you update the app.
-Publish it, move the PATH entry, and replace the old command files (PowerShell, from the repository root):
-
-```powershell
-$bin = "$env:LOCALAPPDATA\DoStack\bin"
-$old = "$env:LOCALAPPDATA\WorkQueue\bin"
-dotnet publish src/DoStack.Cli -c Release -o $bin
-$user = [Environment]::GetEnvironmentVariable('Path','User') -split ';' | Where-Object { $_ -and $_ -ne $old -and $_ -ne $bin }
-[Environment]::SetEnvironmentVariable("Path", (($user + $bin) -join ';'), "User")
-Remove-Item $old -Recurse
-Remove-Item "$env:USERPROFILE\.claude\commands\wq-*.md"
-Copy-Item claude-code/commands/*.md "$env:USERPROFILE\.claude\commands\"
-```
-
-Open a new terminal tab and check with `Get-Command ds`, then start a new Claude Code session.

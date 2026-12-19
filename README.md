@@ -22,11 +22,26 @@ A Windows 11 system-tray app for people who juggle many tasks in a day. Work arr
 </p>
 <p align="center"><em>Left: new tasks wait in the Inbox. Right: the same tasks placed in the stack.</em></p>
 
+## Install
+
+Download `DoStack-<version>.msi` from the [latest release](https://github.com/HQJaTu/DoStack/releases/latest) and run it. **Install** sets it up for you alone, with no admin rights (**Advanced** installs it for everyone). It adds a Start menu entry, starts with Windows, and puts `ds.exe` on your PATH for Claude Code. The MSI is not signed yet, so Windows SmartScreen may warn: choose *More info* → *Run anyway*. Upgrading is installing a newer MSI over it; uninstalling keeps your tasks.
+
 ## Claude Code
 
-`ds.exe` is a small command line tool that talks to the running app. With the `/ds-*` commands, Claude Code can add tasks to the Inbox (`/ds-add`, `/ds-later`), show what is next (`/ds-now`, `/ds-next`, `/ds-stack`) and, when you ask it to, change the stack (`/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit`, `/ds-move`). Setup is in [claude-code/README.md](claude-code/README.md).
+Claude Code can read and change your stack, in two ways. Both talk to the running app through `ds.exe` and follow the same rules: new tasks land in the Inbox, Claude changes what is in Now only when you ask, and `Ctrl+Z` in the panel undoes any change.
 
-## Build and run
+- **MCP server** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it, with no special command. Ask "what's next?", "add that to my stack" or "mark T15 done". With the MSI installed, set it up once:
+
+  ```powershell
+  claude mcp add --scope user dostack -- ds mcp
+  ```
+
+  Start a new Claude Code session; `/mcp` lists the DoStack tools.
+- **Slash commands**: `/ds-add`, `/ds-later`, `/ds-now`, `/ds-next`, `/ds-stack`, `/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit` and `/ds-move`, for when you want to say exactly what happens. They are files you copy from this repository.
+
+Setup, the list of tools and commands, and which permissions to allow are in [claude-code/README.md](claude-code/README.md).
+
+## Build and run from source
 
 You need the .NET 10 SDK. In PowerShell, from the repository root:
 
@@ -39,13 +54,13 @@ dotnet run --project src/DoStack.App -- --replace
 
 ## Project status
 
-An early prototype (M0): the stack, the panel, quick add, the shared OneDrive storage and the Claude Code commands work. Not built yet: Jira, Teams and Outlook integrations, time tracking, history recovery and an MCP server.
+An early prototype (M0): the stack, the panel, quick add, the shared OneDrive storage, the MSI installer, and Claude Code through both the commands and the MCP server work. Not built yet: Jira, Teams and Outlook integrations, time tracking and history recovery.
 
 ## More
 
 - [spec/SPEC.md](spec/SPEC.md): the full specification and the decision log.
 - [spec/TODO.md](spec/TODO.md): the handover: current state, what is unverified, what comes next.
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
-- [claude-code/README.md](claude-code/README.md): the Claude Code commands.
+- [claude-code/README.md](claude-code/README.md): Claude Code setup: the MCP server and the `/ds-*` commands.
 
 The app icon is `img/Logo ver1/dostack.ico`; the logo is [img/Logo ver1/DoStack Logo.png](img/Logo%20ver1/DoStack%20Logo.png). A second logo set, not in use yet, is in `img/Logo ver2`. The screenshots are `img/DoStack - screenshot *.png`.
