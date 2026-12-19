@@ -60,6 +60,7 @@ An early prototype (M0): the stack, the panel, quick add, the shared OneDrive st
 
 - [spec/SPEC.md](spec/SPEC.md): the full specification and the decision log.
 - [spec/TODO.md](spec/TODO.md): the handover: current state, what is unverified, what comes next.
+- [DEVELOPMENT.md](DEVELOPMENT.md): for developers: pull requests, version tags and releases.
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
 - [claude-code/README.md](claude-code/README.md): Claude Code setup: the MCP server and the `/ds-*` commands.
 

@@ -85,7 +85,27 @@ These come from what the prototype has already taught us. Follow them for all ne
 
 **Git**
 - Small commits with an imperative subject line and a body that says why. Commit only when asked. No secrets, no `bin/` or `obj/`.
-- The home of the repo is `https://github.com/HQJaTu/DoStack` (`origin`; SHA-256 object ids). The development machine can read it but not push: `git pull` brings it level with GitHub, and new commits travel to the machine with GitHub access as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`), where they are pushed to a branch and merged through a pull request. **`main` is protected (2026-12-19): every change goes through a pull request** that passes CI and is squash-merged; never push to `main` directly. Each merge is tagged with the next patch version (`tag.yml`); a release is made by hand on GitHub on a tag, with written notes, and `release.yml` attaches the MSI (`spec/TODO.md`, "Installer and release"). Never rewrite commits that are already on `origin`. Line-ending warnings (LF→CRLF) are harmless.
+- The home of the repo is `https://github.com/HQJaTu/DoStack` (`origin`; SHA-256 object ids). Never rewrite commits that are already on `origin`. Line-ending warnings (LF→CRLF) are harmless.
+- Pull requests, tags and releases: see the next section. The short version for people is `DEVELOPMENT.md`; keep the two in step.
+
+## Pull requests, tags and releases
+
+- **`main` is protected** (ruleset "Protect main", 2026-12-19): every change goes through a pull request from a branch. Squash merge only; required checks *Build and test*, *Build MSI* (`ci.yml`) and *Version label* (`check-labels.yml`), and the branch must be up to date. No approval is needed (one developer), and nobody bypasses it, admins included. Never push to `main`.
+- **The development machine cannot push to GitHub.** It sends new commits as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`); the machine with GitHub access pushes them to a branch and opens a pull request. The development machine catches up with `git pull`.
+- **Every merge is tagged** by `tag.yml`. The pull request's labels pick the version (`.github/scripts/next-version.sh`, the one place with the rules):
+
+  | Label | Tag after `v0.1.4` |
+  |---|---|
+  | `major-release` | `v1.0.0` |
+  | `minor-release` | `v0.2.0` |
+  | `no-tag` | none: the change ships with the next tagged merge |
+  | none of these | `v0.1.5` |
+
+  The label must be on the pull request before the merge. More than one of these fails *Version label*. A tag pushed by hand on the merge commit wins. Use `no-tag` for changes that are not worth a version of their own (workflows, docs).
+- **Release-note labels** are separate: `enhancement`, `bug`, `documentation` group the pull requests in GitHub's generated notes (`.github/release.yml`). Give every pull request one.
+- **A tag is not a release.** Releases are made by hand on GitHub on a tag (not every tag is released; `v0.1.4` was not). Publishing it starts `release.yml`, which runs the tests, builds the MSI from the tag and attaches `DoStack-X.Y.Z.msi` a few minutes later. Immutable releases are **off** on purpose, because an immutable release takes no files after publishing. `v0.1.0` has no MSI and is kept as it is.
+- **Release notes** are a short written summary above the generated list: *Highlights* (the main change for users, with any setup command), *Also in this release*, and an *Upgrading* line. The title is `DoStack X.Y.Z`. `v0.1.3` is the example.
+- **Versions only go up**: the MSI's MajorUpgrade replaces only a lower version, and `UpgradeCode` never changes. CI builds of pull requests are `0.0.<run number>`, below any release.
 
 ## Core model invariants (enforce these in code; they span several spec sections)
 

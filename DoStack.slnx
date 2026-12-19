@@ -3,6 +3,7 @@
     <File Path="claude-code/README.md" />
   </Folder>
   <Folder Name="/Solution Items/">
+    <File Path="DEVELOPMENT.md" />
     <File Path="Directory.Build.props" />
     <File Path="img/Logo ver1/DoStack Logo.png" />
     <File Path="img/Logo ver1/dostack.ico" />
