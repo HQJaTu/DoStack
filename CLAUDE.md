@@ -85,7 +85,7 @@ These come from what the prototype has already taught us. Follow them for all ne
 
 **Git**
 - Small commits with an imperative subject line and a body that says why. Commit only when asked. No secrets, no `bin/` or `obj/`.
-- The repo has no remote. Line-ending warnings (LF→CRLF) are harmless.
+- The home of the repo is `https://github.com/HQJaTu/DoStack` (`origin`; SHA-256 object ids). The development machine can read it but not push: `git pull` brings it level with GitHub, and new commits travel to the machine with GitHub access as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`), where they are pulled and pushed. Never rewrite commits that are already on `origin`. Line-ending warnings (LF→CRLF) are harmless.
 
 ## Core model invariants (enforce these in code; they span several spec sections)
 

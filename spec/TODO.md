@@ -120,4 +120,4 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 
 - Tidy the remaining "queue" wording in the docs (CLAUDE.md, SPEC) toward "stack", where it means the user's stack. The storage code legitimately says "queue" (`QueueStorage`, `QueueReport`).
 - Consider `.gitignore` entries for the screenshots the user drops in the repo root.
-- The repository has no remote on this machine. Its home is `https://github.com/HQJaTu/DoStack`, which is reachable only from another machine.
+- The repository's home is `https://github.com/HQJaTu/DoStack`, cloned here as `origin`. This machine can read it but not push, so work goes one way: `git pull` here, commit, ship the new commits as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`), and pull and push it on the machine with GitHub access.
