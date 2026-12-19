@@ -3,11 +3,11 @@ using DoStack.Infrastructure.Agent;
 namespace DoStack.Cli;
 
 /// <summary>The command line door to the queue, used by Claude Code's /ds-* commands (SPEC §7.4).
-/// <c>ds add</c> puts a task in the Inbox; <c>ds now|next|stack</c> read the queue. Exit codes: 0 done, 1 refused,
+/// <c>ds add</c> puts a task in the Inbox; <c>ds now|next|stack</c> read the queue; <c>ds mcp</c> serves the same as MCP tools. Exit codes: 0 done, 1 refused,
 /// bad usage, or (for reads) the app is not running.</summary>
 internal static class Program
 {
-    private const string Usage = "Usage: ds add [--later] [--source <text>] [--notes <text>] [--link <https url>] [--stdin] <title…>\n       ds now | ds next | ds stack\n       ds done <T17> | ds wait <T17> <on whom…> | ds note <T17> [--stdin] <text…> | ds place <T17> now|parallel|next|bottom\n       ds drop <T17> | ds edit <T17> <new title…> | ds move <T17> up|down   (each change: [--expect <word>] [--by-user])";
+    private const string Usage = "Usage: ds add [--later] [--source <text>] [--notes <text>] [--link <https url>] [--stdin] <title…>\n       ds now | ds next | ds stack\n       ds done <T17> | ds wait <T17> <on whom…> | ds note <T17> [--stdin] <text…> | ds place <T17> now|parallel|next|bottom\n       ds drop <T17> | ds edit <T17> <new title…> | ds move <T17> up|down   (each change: [--expect <word>] [--by-user])\n       ds mcp   (MCP server on stdio for Claude Code: claude mcp add dostack -- ds mcp)";
 
     private static async Task<int> Main(string[] args)
     {
@@ -18,6 +18,7 @@ internal static class Program
             "now" when args.Length == 1 => await View(QueueScope.Now),
             "next" when args.Length == 1 => await View(QueueScope.Next),
             "stack" when args.Length == 1 => await View(QueueScope.Stack),
+            "mcp" when args.Length == 1 => await McpHost.RunAsync(),
             "done" or "wait" or "note" or "place" or "drop" or "edit" or "move" => await Change(args[0], args[1..]),
             _ => Fail(Usage),
         };

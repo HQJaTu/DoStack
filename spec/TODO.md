@@ -6,7 +6,7 @@ Written 2026-12-18 so a new Claude Code session (or a person) can continue after
 
 **DoStack** (formerly "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoStack.slnx`.
 
-## Where things stand (2026-12-18; 289 tests pass: 139 Core, 150 Infrastructure)
+## Where things stand (2026-12-19; 301 tests pass: 139 Core, 162 Infrastructure)
 
 Built, committed and **live-tested by the user in the real app**:
 
@@ -19,12 +19,12 @@ Built, committed and **live-tested by the user in the real app**:
 - Logo and tray icon (`img/dostack.ico`, embedded in `DoStack.exe`), `README.md`.
 - **Every name on disk and in Windows is DoStack** (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, pipe `DoStack.Agent.<user>`. The first start copied the old `WorkQueue` folders over (verified: no data lost, settings and window placement kept). The old folders are still on disk for the user to delete. `ds.exe` must be re-published whenever the app is updated, because an old one cannot reach a new app.
 - **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027. Live-tested: startup run, `/compact`, the Settings button, `/restart`.
-
-Built but **not yet live-tested or committed**:
-
+- **MSI installer and GitHub releases** (`src/DoStack.Installer`, `.github/workflows`, see "Installer and release" below): tested working on the machine with GitHub access (reported by the user 2026-12-19). CI passed on `windows-latest` (2026-12-18), MSI built. The release flow was rewritten for immutable releases (below); `v0.1.1` was its first run and worked.
 - **OneDrive detection, personal or company** (SPEC §10.26): a signed-in business account wins, then `%OneDriveCommercial%`, then a signed-in personal account, then local. Unit-tested. Live-checked on the reference laptop: it has a personal `OneDrive` folder (not signed in) and the company one, and the app still uses the company one.
-- **MSI installer** (`src/DoStack.Installer`, WiX Toolset 6, see "Installer and release" below). Built locally and its tables checked; never installed yet.
-- **GitHub Actions** (`.github/workflows/ci.yml`, `release.yml`): CI passed on `windows-latest` (2026-12-18), MSI built. The release flow was rewritten for immutable releases (below); `v0.1.1` was its first run and worked.
+
+Built and **live-tested** (2026-12-19):
+
+- **MCP server** (`ds mcp`, SPEC §10.28): eleven tools over stdio with the official C# SDK, each the same pipe request as its `ds` verb. Unit-tested (`AgentToolsTests`) and smoke-tested over stdio here with read-only calls (`initialize`, `tools/list`, `get_now` against the live app, a refused bad number). Not yet used from a real Claude Code session. Live-tested 2026-12-19 in a new Claude Code session: `/mcp` shows 11 tools, `get_next` and `list_stack` read the live stack, `add_to_inbox` added a task and `drop` (with `expect`) dropped it. In auto mode no permission prompt appeared for the requested drop.
 
 ## Installer and release
 
@@ -52,7 +52,7 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
    **Now:** `release.yml` runs when a tag `vX.Y.Z` is **pushed** (any other `v*` tag fails with a clear message), or by hand with a `tag` input. It checks out the tag, runs the tests, builds the MSI, keeps it as a run artifact, creates a **draft** release (notes generated), uploads `DoStack-X.Y.Z.msi`, and only then publishes it as the **latest** release (0.x too; no pre-releases). A rerun reuses the draft and replaces its MSI; a tag whose release is already published fails on purpose, so a shipped MSI is never replaced: tag a new version. It needs `contents: write`, which the workflow asks for itself (the repository default is read-only).
 4. The actions are pinned to commit SHAs (checkout v6.0.3, setup-dotnet v5.3.0, upload-artifact v7.0.1), copied from another repository of the user's. Check that they still resolve.
 5. Make a test release (`v0.1.1`, pre-release; `v0.1.0` is the empty one above). Check that the MSI is attached.
-6. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
+5. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
 
 ## Deliberate quirks: do not "fix"
 
@@ -86,14 +86,7 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 - **Fluent theme**: the themed controls use WPF's `ThemeMode`, which is marked experimental in .NET 10. If it misbehaves after an SDK update, remove the `ThemeMode` line in `Theme.cs`; the app falls back to the old look with only our own colours themed.
 - Windows **high-contrast** themes are not handled.
 - **Compaction on the real OneDrive folder** with several devices: a second device loading the snapshot, and the first real deletion of a closed month (January 2027).
-- **The MSI**, never installed:
-  - per-user install without admin rights;
-  - "everyone" through Advanced (elevation);
-  - an upgrade that quits the running app via `--quit`;
-  - uninstall;
-  - the PATH entry in both scopes;
-  - autostart, and the "Start DoStack" checkbox.
-- **The GitHub workflows**: never run (see the handover above).
+- **The MCP tools in Claude Code's default permission mode** (the prompt on the first change) and whether Claude refrains from changes nobody asked for; the refusals of `place`/`move` into Now without `instructed_by_user` in the real app (unit-tested only).
 - **A personal OneDrive** being picked (SPEC §10.26) **cannot be tested on the reference laptop**: its personal OneDrive is not signed in, so only the "company wins, leftover ignored" case could be checked there. Test the personal case on a machine where a personal account is signed in and no company one is: Settings should show "Personal OneDrive" and `<OneDrive>\Apps\DoStack`.
 
 ## Known risks
@@ -107,14 +100,13 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 
 ## Backlog (nothing here is requested yet; pick with the user)
 
-1. **MCP server**: `ds mcp` (stdio) so Claude Code can use the stack as tools instead of slash commands (SPEC §7.4 C4).
-2. **Jira integration** (SPEC §7.5, §7.6): polling with an API token; status role plus board rank; never touches #1 Now. Site `m-files.atlassian.net`.
-3. **Time tracking** (§6.3) and **history / "oops" recovery** (§6.4).
-4. **Teams, Outlook and calendar through Graph** (§7.4): **blocked on an Entra app registration**, which is the user's own action, awaiting an admin go-ahead. Do not plan it until they report approval. New Outlook has no COM.
-5. **Triage view** (§5.5): pre-select Bottom for low-priority (⬇) items.
-6. Small UX ideas: a short grace delay before the panel hides on deactivation; editing notes in a detail pane; an optional clipboard-link suggestion in the New task box.
-7. **GitHub PRs** from an explicit list of repositories (§7.4).
-8. WPF versus WinUI 3 is still open (SPEC §8); no WinUI workload is installed here.
+1. **Jira integration** (SPEC §7.5, §7.6): polling with an API token; status role plus board rank; never touches #1 Now. Site `m-files.atlassian.net`.
+2. **Time tracking** (§6.3) and **history / "oops" recovery** (§6.4).
+3. **Teams, Outlook and calendar through Graph** (§7.4): **blocked on an Entra app registration**, which is the user's own action, awaiting an admin go-ahead. Do not plan it until they report approval. New Outlook has no COM.
+4. **Triage view** (§5.5): pre-select Bottom for low-priority (⬇) items.
+5. Small UX ideas: a short grace delay before the panel hides on deactivation; editing notes in a detail pane; an optional clipboard-link suggestion in the New task box.
+6. **GitHub PRs** from an explicit list of repositories (§7.4).
+7. WPF versus WinUI 3 is still open (SPEC §8); no WinUI workload is installed here.
 
 ## Housekeeping ideas
 

@@ -54,8 +54,44 @@ The app must be a build that includes the pipe server; restart it with `--replac
 
 ## How it works
 
-`ds add`, `ds now`, `ds next` and `ds stack` send one JSON line over the named pipe `DoStack.Agent.<user>` (current user only). The app validates it,
+`ds add`, `ds now`, `ds next`, `ds stack`, the change verbs and every MCP tool send one JSON line over the named pipe `DoStack.Agent.<user>` (current user only). The app validates it,
 adds it on the UI thread and replies. The app stays the only writer of the queue. Only `https://` links are kept.
+
+## MCP tools (`ds mcp`)
+
+Besides the commands, `ds.exe` is an MCP server (SPEC §7.4 C4). With it, Claude uses the stack as tools when the
+conversation calls for it, without a slash command: "what's next?", "add that to my stack", "mark T15 done".
+The commands keep working; use whichever you like.
+
+Set it up once per machine (it needs `ds` on the PATH, which the MSI installer does):
+
+```powershell
+claude mcp add --scope user dostack -- ds mcp
+claude mcp list
+```
+
+`claude mcp list` should show `dostack: ds mcp - ✓ Connected`. In a session, `/mcp` lists its tools:
+
+| Tool | What it does |
+|---|---|
+| `add_to_inbox` | Adds a task to the Inbox (`later: true` for a low-priority finding). Queued when the app is not running |
+| `get_now`, `get_next`, `list_stack` | Read Now, Now and Next, or the whole stack |
+| `append_note` | Appends a note to a task |
+| `mark_done`, `set_waiting`, `place`, `move`, `drop`, `edit` | Change a task, like `/ds-done`, `/ds-wait`, `/ds-place`, `/ds-move`, `/ds-drop`, `/ds-edit` |
+
+The same rules apply as for the commands. Tasks are named by number with an `expect` word from the title. Moving a
+task into or out of Now needs `instructed_by_user`, which Claude sets only when you asked for the change. Every
+change can be undone with `Ctrl+Z` in the panel. Reads and changes need the app running.
+
+**Permissions.** Claude Code asks the first time each tool is used. The tools that only read or add to the Inbox can
+be allowed for good (SPEC §7.4: Claude may read and add on its own). Keep the prompt for the tools that change tasks:
+it is the lock. Add these to the `allow` list under `permissions` in `$env:USERPROFILE\.claude\settings.json`:
+
+```json
+"mcp__dostack__get_now", "mcp__dostack__get_next", "mcp__dostack__list_stack", "mcp__dostack__add_to_inbox"
+```
+
+In **auto mode** Claude Code does not prompt for a call that matches what you asked for, so "drop T18" runs at once without a prompt (seen 2026-12-19). The prompt then guards only the changes you did not ask for, and DoStack's own checks still apply: the `expect` word, and Now only with `instructed_by_user`.
 
 ## Upgrading from the old `wq` / `/wq-*` names
 
