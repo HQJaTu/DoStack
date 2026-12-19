@@ -82,7 +82,7 @@ public static class StorageResolver
         // Both flags must change together: leaving UNPINNED set next to PINNED makes OneDrive treat the folder as unpinned
         // (seen on the reference laptop: attrib showed "U" after the first version set only the pinned bit).
         try { File.SetAttributes(path, (File.GetAttributes(path) | PinnedToDevice) & ~UnpinnedFromDevice); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { /* best effort, see above */ }
     }
 
     private sealed class NoOneDrive : IOneDriveSource

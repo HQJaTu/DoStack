@@ -11,7 +11,7 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
-        if (args.Length == 0) { Console.Error.WriteLine(Usage); return 1; }
+        if (args.Length == 0) return Fail(Usage);
         return args[0] switch
         {
             "add" => await Add(args[1..]),

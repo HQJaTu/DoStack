@@ -56,7 +56,7 @@ public sealed class AgentPipeServer : IDisposable
     public AgentPipeServer(Func<AgentRequest, AgentReply> handle, string? pipeName = null)
     {
         _handle = handle; _name = pipeName ?? AgentPipe.DefaultName;
-        _loop = Task.Run(Listen);
+        _loop = Task.Run(Listen, _stop.Token);
     }
 
     private async Task Listen()
@@ -71,8 +71,17 @@ public sealed class AgentPipeServer : IDisposable
                 await pipe.WaitForConnectionAsync(_stop.Token);
                 _ = Serve(pipe); // the next listener is created at once so a second client never finds the door shut
             }
-            catch (OperationCanceledException) { pipe?.Dispose(); break; }
-            catch (IOException) { pipe?.Dispose(); await Task.Delay(500, CancellationToken.None); } // e.g. a name clash: retry, don't die
+            catch (OperationCanceledException)
+            {
+                if (pipe is not null) await pipe.DisposeAsync();
+                break;
+            }
+            catch (IOException)
+            {
+                // e.g. a name clash: retry, don't die
+                if (pipe is not null) await pipe.DisposeAsync();
+                await Task.Delay(500, CancellationToken.None);
+            }
         }
     }
 
@@ -108,5 +117,12 @@ public sealed class AgentPipeServer : IDisposable
         catch (Exception ex) { return new AgentReply(false, ex.Message); }
     }
 
-    public void Dispose() { _stop.Cancel(); try { _loop.Wait(1000); } catch (AggregateException) { } _stop.Dispose(); }
+    public void Dispose()
+    {
+        _stop.Cancel();
+        // The loop ends on the cancellation; waiting is bounded so quitting the app never hangs on a stuck pipe.
+        try { _loop.Wait(TimeSpan.FromSeconds(1), CancellationToken.None); }
+        catch (AggregateException) { /* the loop's own failure does not matter when shutting down */ }
+        _stop.Dispose();
+    }
 }

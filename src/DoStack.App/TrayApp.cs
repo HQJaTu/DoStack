@@ -25,7 +25,9 @@ internal sealed class TrayApp : IDisposable
     private readonly string _localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     private readonly StorageLocation _location;
     private readonly QueueStorage? _storage;
-    private AgentPipeServer? _agent;
+    // The tray tooltip and every balloon's title.
+    private const string AppName = "DoStack";
+    private readonly AgentPipeServer? _agent;
     private readonly List<string> _startupMessages = new();
     private DateTime _lastProblemBalloon = DateTime.MinValue;
 
@@ -61,7 +63,7 @@ internal sealed class TrayApp : IDisposable
         {
             if (c == AppCommand.Exit) System.Windows.Application.Current.Shutdown();
             else if (c == AppCommand.Restart) Restart();
-            else if (c == AppCommand.Compact) CompactAndTell();
+            else if (c == AppCommand.Compact) _ = CompactAndTell();
         };
 
         // Claude Code's door (SPEC §7.4): tasks arrive on a pipe while we run, or in the spool folder while we did not.
@@ -71,7 +73,7 @@ internal sealed class TrayApp : IDisposable
             _startupMessages.Add($"{spooled} task{(spooled == 1 ? " was" : "s were")} added to the Inbox from Claude Code while DoStack was not running.");
         _agent = new AgentPipeServer(r => System.Windows.Application.Current.Dispatcher.Invoke(() => AgentActions.Handle(_stack, r)));
 
-        _icon = new NotifyIcon { Icon = AppIcon.Tray(), Visible = true, Text = "DoStack" };
+        _icon = new NotifyIcon { Icon = AppIcon.Tray(), Visible = true, Text = AppName };
         _icon.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left) _flyout.Toggle();
@@ -94,13 +96,13 @@ internal sealed class TrayApp : IDisposable
         _stack.Changed += UpdateTooltip;
         UpdateTooltip();
 
-        foreach (var m in _startupMessages) _icon.ShowBalloonTip(8000, "DoStack", m, ToolTipIcon.Warning);
+        foreach (var m in _startupMessages) _icon.ShowBalloonTip(8000, AppName, m, ToolTipIcon.Warning);
 
         // Monthly compaction (SPEC §6.5), once the message loop runs: the disk work is off the UI thread, the rest is quick.
         System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
         {
             var r = await Compact(onlyIfDue: true);
-            if (r.Failed || (r.Ran && r.Note is not null)) _icon.ShowBalloonTip(8000, "DoStack", r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
+            if (r.Failed || (r.Ran && r.Note is not null)) _icon.ShowBalloonTip(8000, AppName, r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
         }));
     }
 
@@ -108,10 +110,10 @@ internal sealed class TrayApp : IDisposable
         _storage?.CompactAsync(onlyIfDue) ?? Task.FromResult(CompactionResult.Failure("Your stack is not being saved, so there is nothing to compact."));
 
     // /compact typed in the New task box: always say what happened.
-    private async void CompactAndTell()
+    private async Task CompactAndTell()
     {
         var r = await Compact(onlyIfDue: false);
-        _icon.ShowBalloonTip(8000, "DoStack", r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
+        _icon.ShowBalloonTip(8000, AppName, r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
     }
 
     // Saving a change failed (SPEC §9: never lose data silently). Throttled so a broken disk is not a balloon storm.
@@ -146,7 +148,7 @@ internal sealed class TrayApp : IDisposable
         if (!Native.RegisterHotKey(_msgWindow.Handle, id, mod | Native.MOD_NOREPEAT, vk))
         {
             var err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-            _icon.ShowBalloonTip(6000, "DoStack", $"Hotkey {label} could not be registered (error {err}). Use the tray menu instead.", ToolTipIcon.Warning);
+            _icon.ShowBalloonTip(6000, AppName, $"Hotkey {label} could not be registered (error {err}). Use the tray menu instead.", ToolTipIcon.Warning);
         }
     }
 
@@ -165,7 +167,7 @@ internal sealed class TrayApp : IDisposable
     private void UpdateTooltip()
     {
         var now = string.Join(" · ", _stack.Now.Select(x => x.Title));
-        var text = (now.Length > 0 ? $"Now: {now}" : "DoStack") + (_stack.Inbox.Count > 0 ? $" · {_stack.Inbox.Count} inbox" : "");
+        var text = (now.Length > 0 ? $"Now: {now}" : AppName) + (_stack.Inbox.Count > 0 ? $" · {_stack.Inbox.Count} inbox" : "");
         _icon.Text = text.Length > 63 ? text[..62] + "…" : text;
     }
 

@@ -21,9 +21,11 @@ public sealed class AgentTools(Func<AgentRequest, Task<AgentReply?>> send, Spool
 
         var reply = await send(AgentRequest.ForAdd(request));
         if (reply is not null)
-            return reply.Ok
-                ? ToolAnswer.Done($"Added to the DoStack Inbox{(later ? " (low priority)" : "")}: {request.Title}")
-                : ToolAnswer.Refused($"DoStack refused it: {reply.Error}");
+        {
+            if (!reply.Ok) return ToolAnswer.Refused($"DoStack refused it: {reply.Error}");
+            var low = later ? " (low priority)" : "";
+            return ToolAnswer.Done($"Added to the DoStack Inbox{low}: {request.Title}");
+        }
 
         try { spool.Write(request); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -18,7 +18,7 @@ public static class QueueReport
         for (int i = 0; i < Math.Min(levels, stack.Levels.Count); i++)
         {
             var level = stack.Levels[i];
-            var label = i == 0 ? "#1 NOW" : i == 1 ? "#2 NEXT" : $"#{i + 1}";
+            var label = i switch { 0 => "#1 NOW", 1 => "#2 NEXT", _ => $"#{i + 1}" };
             sb.AppendLine(level.Count > 1 ? $"{label}  ({level.Count} tasks of equal priority, can be done in parallel)" : label);
             foreach (var t in level) Task(sb, t);
         }

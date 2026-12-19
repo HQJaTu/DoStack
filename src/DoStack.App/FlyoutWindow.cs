@@ -280,10 +280,10 @@ internal sealed class FlyoutWindow : Window
     {
         switch (key)
         {
-            case Key.D1: Apply(_stack.NowSolo(item.Id), item, solo: true); break;
-            case Key.D2: Apply(_stack.NowParallel(item.Id), item, solo: false); break;
-            case Key.D3: Apply(shift ? _stack.JoinNext(item.Id) : _stack.NextUp(item.Id), item, solo: false); break;
-            case Key.D4: Apply(_stack.Bottom(item.Id), item, solo: false); break;
+            case Key.D1: Apply(_stack.NowSolo(item.Id), item); break;
+            case Key.D2: Apply(_stack.NowParallel(item.Id), item); break;
+            case Key.D3: Apply(shift ? _stack.JoinNext(item.Id) : _stack.NextUp(item.Id), item); break;
+            case Key.D4: Apply(_stack.Bottom(item.Id), item); break;
             case Key.D when shift && row.Level >= 0: _stack.DoneLevel(row.Level); break;
             case Key.D: _stack.Done(item.Id); break;
             case Key.Delete: _stack.Drop(item.Id); break;
@@ -307,12 +307,11 @@ internal sealed class FlyoutWindow : Window
         var item = RowUnder(e.OriginalSource as DependencyObject)?.Item is null ? null : row?.Item;
 
         var menu = new ContextMenu { PlacementTarget = _list, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
-        MenuItem Add(string header, string keys, Action run, bool enabled = true)
+        void Add(string header, string keys, Action run, bool enabled = true)
         {
             var mi = new MenuItem { Header = header, InputGestureText = keys, IsEnabled = enabled };
             mi.Click += (_, _) => run();
             menu.Items.Add(mi);
-            return mi;
         }
         if (item is not null && row is not null)
         {
@@ -347,7 +346,7 @@ internal sealed class FlyoutWindow : Window
 
     // Hard limit (SPEC §4.3): when a level is full, offer the recommended action instead of refusing silently.
     // #1 full: make the task #1 alone. Any other full level: give it its own level just below.
-    private void Apply(PlaceResult result, WorkItem item, bool solo, int fullLevel = 0)
+    private void Apply(PlaceResult result, WorkItem item, int fullLevel = 0)
     {
         if (result != PlaceResult.LevelFull) return;
         var now = fullLevel == 0;
@@ -373,7 +372,7 @@ internal sealed class FlyoutWindow : Window
         if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
         var row = _dragRow; _dragRow = null;
-        DragDrop.DoDragDrop(_list, new DataObject(DragFormat, row.Item!.Id.ToString()), DragDropEffects.Move);
+        DragDrop.DoDragDrop(_list, new DataObject(DragFormat, row.Item.Id.ToString()), DragDropEffects.Move);
         _dropBox.Visibility = Visibility.Collapsed;
     }
 
@@ -413,7 +412,7 @@ internal sealed class FlyoutWindow : Window
             return;
         }
         var result = plan.Run(item);
-        Dispatcher.BeginInvoke(new Action(() => Apply(result, item, solo: false, plan.FullLevel)));
+        Dispatcher.BeginInvoke(new Action(() => Apply(result, item, plan.FullLevel)));
     }
 
     /// <summary>Works out the action for a mouse position from the row geometry (section headers are not hit-testable,
