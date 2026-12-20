@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoableStack Privacy Policy</title>
+<meta name="description" content="How DoableStack handles your information: what it stores, where, and how to delete it.">
+<link rel="canonical" href="https://doablestack.com/privacy">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+<header>
+  <a class="brand" href="/">DoableStack</a>
+  <nav><a href="/privacy" aria-current="page">Privacy</a></nav>
+</header>
+
+<main>
+<h1>DoableStack Privacy Policy</h1>
+
+<p><strong>Effective date:</strong> December 20, 2026<br>
+<strong>Last updated:</strong> December 20, 2026</p>
+
+<h2 id="1-introduction">1. Introduction</h2>
+
+<p>DoableStack is a Windows desktop application designed to help users organise, prioritise, and manage their personal and professional work.</p>
+
+<p>Privacy is an important design principle of DoableStack. The application is designed to keep user data under the user's control, without collecting telemetry, tracking usage, or transmitting information to servers operated by the developer.</p>
+
+<p>This Privacy Policy explains what information DoableStack processes, where that information is stored, and how third-party services may be involved.</p>
+
+<p><strong>Application developer:</strong> Jari Turkia<br>
+<strong>Privacy contact:</strong> <a href="mailto:privacy@doablestack.com">privacy@doablestack.com</a><br>
+<strong>Website:</strong> <a href="https://doablestack.com/privacy">https://doablestack.com/privacy</a></p>
+
+<h2 id="2-information-we-collect">2. Information We Collect</h2>
+
+<p>DoableStack does not collect personal information for the developer.</p>
+
+<p>Specifically, DoableStack:</p>
+
+<ul>
+  <li>Does not collect usage statistics or analytics.</li>
+  <li>Does not track users or their application activity.</li>
+  <li>Does not transmit diagnostic information to the developer.</li>
+  <li>Does not automatically submit crash reports.</li>
+  <li>Does not operate its own backend servers or cloud infrastructure.</li>
+  <li>Does not collect information for advertising or marketing purposes.</li>
+</ul>
+
+<p>Information entered into DoableStack, including task descriptions, notes, priorities, and other associated metadata, remains under the user's control.</p>
+
+<h2 id="3-data-storage">3. Data Storage</h2>
+
+<p>DoableStack uses two primary storage locations:</p>
+
+<p><strong>Application settings</strong></p>
+
+<p>Application settings are stored locally on the user's Windows computer, under the user's <code>%LOCALAPPDATA%</code> directory.</p>
+
+<p><strong>Task data</strong></p>
+
+<p>Task information is stored as files in a data folder on the user's computer:</p>
+
+<ul>
+  <li><strong>Microsoft OneDrive (recommended).</strong> When a signed-in OneDrive is found, DoableStack stores the task data in a folder within it (<code>Apps\DoableStack</code>), so the same tasks are available on each of the user's computers. A work or school OneDrive is preferred over a personal one.</li>
+  <li><strong>A local folder.</strong> Without OneDrive, the task data stays on the computer, under the user's <code>%LOCALAPPDATA%</code> directory, and is not synchronised anywhere.</li>
+  <li><strong>A folder the user chooses</strong> in the application's settings. That folder is synchronised only if the user picks one that a synchronisation service, such as OneDrive, already covers.</li>
+</ul>
+
+<p>OneDrive is optional, but recommended: it keeps the tasks on every computer the user uses, and provides a copy of the data off the computer.</p>
+
+<p>DoableStack does not upload task information to any infrastructure operated by the developer.</p>
+
+<p>When OneDrive is used, synchronisation is handled through Microsoft's OneDrive service. Microsoft's own privacy policy and service terms apply to the processing and storage of information within OneDrive.</p>
+
+<p>Microsoft Privacy Statement:</p>
+
+<p><a href="https://privacy.microsoft.com/privacystatement">https://privacy.microsoft.com/privacystatement</a></p>
+
+<h2 id="4-third-party-integrations">4. Third-Party Integrations</h2>
+
+<p>DoableStack can provide optional integrations with third-party services.</p>
+
+<p>These integrations are not required for the application's core functionality, apart from the mandatory OneDrive storage and synchronisation.</p>
+
+<p>Users must explicitly enable optional integrations before using them.</p>
+
+<h3 id="4-1-claude-code-anthropic">4.1 Claude Code / Anthropic</h3>
+
+<p>DoableStack provides an optional integration with Claude Code through the Model Context Protocol (MCP).</p>
+
+<p>When enabled, Claude Code can access and modify task information stored in DoableStack.</p>
+
+<p>When users interact with Claude Code, information retrieved from DoableStack may be transmitted to Anthropic for processing by its AI services.</p>
+
+<p>Users should be aware that task descriptions, notes, and other information accessed through this integration may become part of the AI conversation context.</p>
+
+<p>Such information is processed according to Anthropic's applicable privacy policy and service terms.</p>
+
+<p>Anthropic Privacy Policy:</p>
+
+<p><a href="https://www.anthropic.com/privacy">https://www.anthropic.com/privacy</a></p>
+
+<h3 id="4-2-atlassian-jira">4.2 Atlassian Jira</h3>
+
+<p>DoableStack plans to provide an optional integration with Atlassian Jira.</p>
+
+<p>When this integration becomes available and is enabled by the user, information may be exchanged between DoableStack and Atlassian Jira to provide the integration's functionality.</p>
+
+<p>Information shared with Atlassian will be subject to Atlassian's privacy policy and applicable service terms.</p>
+
+<p>Atlassian Privacy Policy:</p>
+
+<p><a href="https://www.atlassian.com/legal/privacy-policy">https://www.atlassian.com/legal/privacy-policy</a></p>
+
+<p>The Jira integration is not part of the application's core functionality.</p>
+
+<h2 id="5-clipboard-and-system-information">5. Clipboard and System Information</h2>
+
+<p><strong>Where a task came from.</strong> When the user opens the new-task window with its keyboard shortcut, DoableStack reads the title of the window the user was working in, and the name of that window's program, for example "msedge: Weekly report - Outlook". This happens only at that moment, and only for that one window. The text is shown in the new-task window as the task's source. If the user creates the task, the source is saved with it in the task data (Section 3), where it helps the user remember what the task was about. If the user cancels, it is discarded. It is never sent to the developer.</p>
+
+<p>Apart from this, DoableStack does not:</p>
+
+<ul>
+  <li>Read or monitor clipboard contents. Text reaches DoableStack only when the user types or pastes it.</li>
+  <li>Read the titles or contents of other windows.</li>
+  <li>Monitor running applications or processes.</li>
+  <li>Collect information about other applications running on the computer.</li>
+</ul>
+
+<p>DoableStack does not perform background monitoring of user activity.</p>
+
+<h2 id="6-network-communications">6. Network Communications</h2>
+
+<p>DoableStack does not operate any network services or communicate with servers operated by the developer.</p>
+
+<p>DoableStack itself makes no network connections. It reads and writes files in its data folder; when that folder is in OneDrive, the OneDrive application synchronises the files.</p>
+
+<p>Optional third-party integrations, such as Claude Code and the planned Atlassian Jira integration, may involve information being exchanged with their respective service providers when those integrations are used.</p>
+
+<p>DoableStack does not independently transmit telemetry, analytics, diagnostic information, or user data to the developer.</p>
+
+<h2 id="7-data-security-and-encryption">7. Data Security and Encryption</h2>
+
+<p>DoableStack does not implement its own encryption of task data, either at rest or in transit.</p>
+
+<p>Task data stored in OneDrive relies on the security and encryption mechanisms provided by Microsoft OneDrive. Task data stored in a local folder or in a folder the user chooses relies on the security of the user's computer and of that folder.</p>
+
+<p>Users should consult Microsoft's documentation for information about its encryption and security practices.</p>
+
+<p>Application settings stored locally are not independently encrypted by DoableStack.</p>
+
+<p>Users are responsible for ensuring that their Windows accounts, devices, and Microsoft OneDrive accounts are appropriately secured.</p>
+
+<h2 id="8-data-retention-and-deletion">8. Data Retention and Deletion</h2>
+
+<p>DoableStack does not retain user information on developer-operated servers.</p>
+
+<p>Users control their own task data. To delete it, use <strong>Settings → Delete all my data</strong>. After a confirmation, this deletes the task data in the data folder (every task, note and the archive of finished tasks) and the application settings on the computer, and then closes DoableStack. The data can also be deleted by hand, by removing the data folder and the application's folder under <code>%LOCALAPPDATA%</code>.</p>
+
+<p>When the user changes the data folder in the settings, DoableStack copies the task data to the new folder and then asks whether the old folder keeps a copy. If the user keeps it, that copy stays where it is until the user deletes it; DoableStack no longer updates it. If the user does not keep it, DoableStack deletes the task data from the old folder after a warning.</p>
+
+<p>When the data folder is in OneDrive, deleting it removes the tasks from all of the user's computers once OneDrive has synchronised the deletion. OneDrive may keep deleted files in its recycle bin for a period that Microsoft sets.</p>
+
+<p>Uninstalling DoableStack removes the application, but not the user's task data or application settings, so that a reinstall or another computer can continue with them. Use <strong>Delete all my data</strong> before uninstalling to remove them.</p>
+
+<p>Once DoableStack is uninstalled, it no longer reads or writes any of the user's information.</p>
+
+<h2 id="9-children-s-privacy">9. Children's Privacy</h2>
+
+<p>DoableStack is suitable for users of all ages.</p>
+
+<p>The application does not knowingly collect personal information from children or other users for the developer.</p>
+
+<p>Users should nevertheless be aware that optional third-party integrations are governed by the respective providers' age requirements and privacy policies.</p>
+
+<h2 id="10-business-and-personal-use">10. Business and Personal Use</h2>
+
+<p>DoableStack supports both personal and professional use.</p>
+
+<p>Users are responsible for ensuring that their use of the application complies with any applicable organisational policies, confidentiality requirements, and data protection obligations.</p>
+
+<p>When using DoableStack to manage business information, users should consider whether storing such information in their personal or organisational OneDrive accounts and sharing it with optional third-party integrations is appropriate.</p>
+
+<h2 id="11-third-party-services-and-privacy-policies">11. Third-Party Services and Privacy Policies</h2>
+
+<p>DoableStack integrates with or relies on third-party services to provide certain functionality.</p>
+
+<p>These services operate independently of DoableStack and have their own privacy policies, terms of service, data retention practices, and security measures.</p>
+
+<p>The developer of DoableStack does not control how these third-party providers process information.</p>
+
+<p>Users are encouraged to review the applicable privacy policies before enabling or using third-party integrations.</p>
+
+<h2 id="12-changes-to-this-privacy-policy">12. Changes to This Privacy Policy</h2>
+
+<p>This Privacy Policy may be updated when DoableStack gains new functionality, introduces additional integrations, or changes how information is processed.</p>
+
+<p>The latest version will always be published at:</p>
+
+<p><a href="https://doablestack.com/privacy">https://doablestack.com/privacy</a></p>
+
+<p>The revision date at the beginning of this document indicates when the policy was last updated.</p>
+
+<p>Significant changes to the application's data handling practices will be reflected in the updated policy.</p>
+
+<h2 id="13-contact">13. Contact</h2>
+
+<p>For questions, concerns, or requests regarding this Privacy Policy, please contact:</p>
+
+<p><strong>Jari Turkia</strong></p>
+
+<p>Email: <a href="mailto:privacy@doablestack.com">privacy@doablestack.com</a></p>
+
+<p>Website: <a href="https://doablestack.com/privacy">https://doablestack.com/privacy</a></p>
+</main>
+
+<footer>
+  &copy; 2026 Jari Turkia &middot; <a href="/">DoableStack</a> &middot; This version took effect on December 20, 2026.
+</footer>
+</div>
+</body>
+</html>
