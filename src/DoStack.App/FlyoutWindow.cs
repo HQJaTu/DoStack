@@ -439,20 +439,22 @@ internal sealed class FlyoutWindow : Window
         if (_list.ItemsSource is not IReadOnlyList<Row> rows || rows.Count == 0) return null;
 
         for (int i = 0; i < rows.Count; i++)
-        {
-            if (BoundsOf(i) is not Rect r || p.Y < r.Top || p.Y > r.Bottom) continue;
-            var row = rows[i];
-            if (row.Header) return PlanOnHeader(row.Kind, r);
-            if (row.Item is null) return null;
-            if (row.Level < 0)
-                return row.Item.State == WorkState.Waiting ? new DropPlan(_ => PlaceResult.Ok, r, false, AsksWho: true) : null;
-            return PlanOnStackRow(rows, i, r, p);
-        }
+            if (BoundsOf(i) is Rect r && p.Y >= r.Top && p.Y <= r.Bottom) return PlanOnRow(rows, i, r, p);
 
         // Below the last row: the bottom of the stack.
         if (BoundsOf(rows.Count - 1) is Rect end && p.Y > end.Bottom)
             return new DropPlan(it => _stack.Bottom(it.Id), new Rect(0, end.Bottom - 1, _list.ActualWidth, 3), true);
         return null;
+    }
+
+    private DropPlan? PlanOnRow(IReadOnlyList<Row> rows, int i, Rect r, Point p)
+    {
+        var row = rows[i];
+        if (row.Header) return PlanOnHeader(row.Kind, r);
+        if (row.Item is null) return null;
+        if (row.Level < 0)
+            return row.Item.State == WorkState.Waiting ? new DropPlan(_ => PlaceResult.Ok, r, false, AsksWho: true) : null;
+        return PlanOnStackRow(rows, i, r, p);
     }
 
     private Rect? BoundsOf(int i)
