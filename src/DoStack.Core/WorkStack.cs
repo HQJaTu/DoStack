@@ -57,10 +57,14 @@ public sealed class WorkStack
 
     // ---- capture: everything new lands in the Inbox, unprioritized (SPEC §4.1) ----
     public WorkItem Capture(string title, string? sourceText = null, string? sourceLink = null, string notes = "", bool lowPriority = false) =>
-        CaptureCore(Guid.NewGuid(), NowUtc, title, sourceText, sourceLink, notes, lowPriority, claim: null);
+        CaptureCore(Guid.NewGuid(), NowUtc, new Captured(title, sourceText, sourceLink, notes, lowPriority), claim: null);
 
-    private WorkItem CaptureCore(Guid id, DateTime at, string title, string? sourceText, string? sourceLink, string notes, bool low, int? claim)
+    /// <summary>What a capture says about the new task, from the user or from a journaled op.</summary>
+    private sealed record Captured(string Title, string? SourceText, string? SourceLink, string Notes, bool Low);
+
+    private WorkItem CaptureCore(Guid id, DateTime at, Captured c, int? claim)
     {
+        var (title, sourceText, sourceLink, notes, low) = c;
         var existing = Find(id, out _);
         if (existing is not null) return existing; // the same op seen twice (a merge replays everything): idempotent
 
@@ -351,42 +355,65 @@ public sealed class WorkStack
         {
             var item = Find(e.Id, out var where);
             if (item is null) continue; // not known (yet): nothing to restore
-            if (e.UnappendNotes is not null) { item.Notes = RemoveAppended(item.Notes, e.UnappendNotes); continue; }
-            if (e.TextOnly) { item.Title = e.Title ?? item.Title; item.SourceLink = e.SourceLink; continue; }
+            if (RestoreText(item, e)) continue;
             Detach(item, where);
             if (e.Deleted) continue;
 
-            item.CompletedUtc = null; item.WaitingOn = null; item.WaitingSinceUtc = null;
-            item.State = e.State;
-            switch (e.State)
-            {
-                case WorkState.Inbox:
-                    InsertNewestFirst(_inbox, item, x => x.CreatedUtc);
-                    break;
-                case WorkState.Waiting:
-                    item.WaitingOn = e.WaitingOn; item.WaitingSinceUtc = e.WaitingSinceUtc;
-                    InsertNewestFirst(_waiting, item, x => x.WaitingSinceUtc ?? DateTime.MinValue);
-                    break;
-                case WorkState.Done:
-                case WorkState.Dropped:
-                    item.CompletedUtc = e.CompletedUtc;
-                    InsertNewestFirst(_history, item, x => x.CompletedUtc ?? DateTime.MinValue);
-                    break;
-                case WorkState.Stack:
-                    var mateLevel = e.Mates?.Select(LevelOf).FirstOrDefault(l => l is not null);
-                    if (mateLevel is not null && mateLevel.Count < MaxPerLevel) mateLevel.Insert(Math.Min(e.IndexInLevel ?? int.MaxValue, mateLevel.Count), item);
-                    else if (mateLevel is not null) _levels.Insert(_levels.IndexOf(mateLevel) + 1, new List<WorkItem> { item });
-                    else
-                    {
-                        var before = e.BeforeId is null ? null : LevelOf(e.BeforeId.Value);
-                        _levels.Insert(before is null ? _levels.Count : _levels.IndexOf(before), new List<WorkItem> { item });
-                    }
-                    break;
-            }
+            Reinsert(item, e);
             // Undoing a done/drop whose number was reused meanwhile: the restored task takes a new one (rule applied
             // identically on every device, as the restore is replayed in the same order).
             if (e.State is not (WorkState.Done or WorkState.Dropped) && InUse(item.Number, item))
             { item.Number = NextNumber(); _lastNumber = item.Number; }
+        }
+    }
+
+    /// <summary>Undo of a text change (notes appended, title or link edited): the task stays where it is.</summary>
+    private static bool RestoreText(WorkItem item, RestoreEntry e)
+    {
+        if (e.UnappendNotes is not null) { item.Notes = RemoveAppended(item.Notes, e.UnappendNotes); return true; }
+        if (!e.TextOnly) return false;
+        item.Title = e.Title ?? item.Title; item.SourceLink = e.SourceLink;
+        return true;
+    }
+
+    /// <summary>Puts a detached task back in the state the entry recorded.</summary>
+    private void Reinsert(WorkItem item, RestoreEntry e)
+    {
+        item.CompletedUtc = null; item.WaitingOn = null; item.WaitingSinceUtc = null;
+        item.State = e.State;
+        switch (e.State)
+        {
+            case WorkState.Inbox:
+                InsertNewestFirst(_inbox, item, x => x.CreatedUtc);
+                break;
+            case WorkState.Waiting:
+                item.WaitingOn = e.WaitingOn; item.WaitingSinceUtc = e.WaitingSinceUtc;
+                InsertNewestFirst(_waiting, item, x => x.WaitingSinceUtc ?? DateTime.MinValue);
+                break;
+            case WorkState.Done:
+            case WorkState.Dropped:
+                item.CompletedUtc = e.CompletedUtc;
+                InsertNewestFirst(_history, item, x => x.CompletedUtc ?? DateTime.MinValue);
+                break;
+            case WorkState.Stack:
+                ReinsertInStack(item, e);
+                break;
+        }
+    }
+
+    /// <summary>Back with its old level mates if any is still in the stack (as its own level below theirs when
+    /// that level is full), otherwise as its own level above the level it used to be above.</summary>
+    private void ReinsertInStack(WorkItem item, RestoreEntry e)
+    {
+        var mateLevel = e.Mates?.Select(LevelOf).FirstOrDefault(l => l is not null);
+        if (mateLevel is not null && mateLevel.Count < MaxPerLevel)
+            mateLevel.Insert(Math.Min(e.IndexInLevel ?? int.MaxValue, mateLevel.Count), item);
+        else if (mateLevel is not null)
+            _levels.Insert(_levels.IndexOf(mateLevel) + 1, new List<WorkItem> { item });
+        else
+        {
+            var before = e.BeforeId is null ? null : LevelOf(e.BeforeId.Value);
+            _levels.Insert(before is null ? _levels.Count : _levels.IndexOf(before), new List<WorkItem> { item });
         }
     }
 
@@ -474,7 +501,7 @@ public sealed class WorkStack
             var id = op.Id ?? Guid.Empty;
             switch (op.Type)
             {
-                case OpTypes.Capture: CaptureCore(id, op.At, op.Title ?? "", op.SourceText, op.SourceLink, op.Notes ?? "", op.Low == true, op.Num); break;
+                case OpTypes.Capture: CaptureCore(id, op.At, new Captured(op.Title ?? "", op.SourceText, op.SourceLink, op.Notes ?? "", op.Low == true), op.Num); break;
                 case OpTypes.NowSolo: NowSolo(id); break;
                 case OpTypes.JoinNow: NowParallel(id); break;
                 case OpTypes.NextUp: NextUp(id); break;

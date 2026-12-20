@@ -17,6 +17,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DoStack</AssemblyName>
+    <!-- LibraryImport's generated P/Invoke code (Native.cs) is unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>$(DoStackLogoDir)dostack.ico</ApplicationIcon>
   </PropertyGroup>
 

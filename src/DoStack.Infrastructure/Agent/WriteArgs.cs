@@ -10,16 +10,18 @@ public static class WriteArgs
     {
         string? expect = null; bool byUser = false, stdin = false;
         var words = new List<string>();
-        for (int i = 0; i < args.Length; i++)
+        var i = 0;
+        while (i < args.Length)
         {
-            switch (args[i])
+            var arg = args[i++];
+            switch (arg)
             {
                 case "--expect":
-                    if (i + 1 >= args.Length) return (null, "--expect needs a value.");
-                    expect = args[++i]; break;
+                    if (i >= args.Length) return (null, "--expect needs a value.");
+                    expect = args[i++]; break;
                 case "--by-user": byUser = true; break;
                 case "--stdin": stdin = true; break;
-                default: words.Add(args[i]); break;
+                default: words.Add(arg); break;
             }
         }
 
@@ -29,15 +31,25 @@ public static class WriteArgs
         var text = string.Join(' ', words.Skip(1));
         if (stdin) text = (text.Length > 0 ? text + "\n" : "") + readStdin().Replace("\r\n", "\n");
 
-        var op = verb switch
-        {
-            "done" => AgentRequest.OpDone, "wait" => AgentRequest.OpWait, "place" => AgentRequest.OpPlace,
-            "drop" => AgentRequest.OpDrop, "edit" => AgentRequest.OpEdit, "move" => AgentRequest.OpMove,
-            _ => AgentRequest.OpNote,
-        };
-        if (op is AgentRequest.OpDone or AgentRequest.OpDrop && text.Length > 0) return (null, $"ds {verb} takes only the task number.");
-        if (op == AgentRequest.OpMove && text.Contains(' ')) return (null, "ds move takes one direction: up or down.");
-        if (op == AgentRequest.OpPlace && text.Contains(' ')) return (null, "ds place takes one destination: " + string.Join(", ", AgentRequest.Destinations) + ".");
+        var op = OpOf(verb);
+        var error = ShapeError(op, verb, text);
+        if (error is not null) return (null, error);
         return new AgentRequest(op, Task: number, Text: text.Length > 0 ? text : null, Expect: expect, ByUser: byUser).Check();
     }
+
+    private static string OpOf(string verb) => verb switch
+    {
+        "done" => AgentRequest.OpDone, "wait" => AgentRequest.OpWait, "place" => AgentRequest.OpPlace,
+        "drop" => AgentRequest.OpDrop, "edit" => AgentRequest.OpEdit, "move" => AgentRequest.OpMove,
+        _ => AgentRequest.OpNote,
+    };
+
+    /// <summary>What the verb's words must look like before the request goes to the app.</summary>
+    private static string? ShapeError(string op, string verb, string text) => op switch
+    {
+        AgentRequest.OpDone or AgentRequest.OpDrop when text.Length > 0 => $"ds {verb} takes only the task number.",
+        AgentRequest.OpMove when text.Contains(' ') => "ds move takes one direction: up or down.",
+        AgentRequest.OpPlace when text.Contains(' ') => "ds place takes one destination: " + string.Join(", ", AgentRequest.Destinations) + ".",
+        _ => null,
+    };
 }

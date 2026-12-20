@@ -31,47 +31,48 @@ public sealed record AgentRequest(
             case OpView:
                 return Enum.TryParse<QueueScope>(Scope, out _) ? (this, null) : (null, "Unknown request.");
             case OpDone or OpWait or OpNote or OpPlace or OpDrop or OpEdit or OpMove:
-                break;
+                return CheckChange();
             default:
                 return (null, "Unknown request.");
         }
+    }
 
+    /// <summary>A change to an existing task: its number, the expected title and the op's own text.</summary>
+    private (AgentRequest? Request, string? Error) CheckChange()
+    {
         if (Task is not > 0) return (null, "Name the task by its number, for example T17.");
         var expect = string.IsNullOrWhiteSpace(Expect) ? null : Expect.Trim();
         if ((expect?.Length ?? 0) > MaxExpect) return (null, "The expected title is too long.");
 
-        string? text = null;
-        if (Op == OpWait)
-        {
-            text = string.Join(' ', (Text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (text.Length == 0) return (null, "Say who it is waiting on.");
-            if (text.Length > MaxWaitingOn) return (null, $"Too long (max {MaxWaitingOn} characters).");
-        }
-        else if (Op == OpNote)
-        {
-            text = (Text ?? "").Trim();
-            if (text.Length == 0) return (null, "The note is empty.");
-            if (text.Length > MaxNote) return (null, $"The note is too long (max {MaxNote} characters).");
-        }
-        else if (Op == OpEdit)
-        {
-            text = string.Join(' ', (Text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (text.Length == 0) return (null, "The new title is empty.");
-            if (text.Length > AddRequest.MaxTitle) return (null, $"The title is too long (max {AddRequest.MaxTitle} characters).");
-        }
-        else if (Op == OpMove)
-        {
-            text = (Text ?? "").Trim().ToLowerInvariant();
-            if (!Directions.Contains(text)) return (null, "Say up or down.");
-        }
-        else if (Op == OpDrop && !string.IsNullOrWhiteSpace(Text)) return (null, "ds drop takes only the task number.");
-        else if (Op == OpPlace)
-        {
-            text = (Text ?? "").Trim().ToLowerInvariant();
-            if (!Destinations.Contains(text)) return (null, $"Say where: {string.Join(", ", Destinations)}.");
-        }
-        return (this with { Text = text, Expect = expect }, null);
+        var (text, error) = CheckText();
+        return error is null ? (this with { Text = text, Expect = expect }, null) : (null, error);
     }
+
+    /// <summary>The cleaned text of a change; done and drop carry none.</summary>
+    private (string? Text, string? Error) CheckText() => Op switch
+    {
+        OpWait => Limited(Words(Text), MaxWaitingOn, "Say who it is waiting on.", $"Too long (max {MaxWaitingOn} characters)."),
+        OpNote => Limited((Text ?? "").Trim(), MaxNote, "The note is empty.", $"The note is too long (max {MaxNote} characters)."),
+        OpEdit => Limited(Words(Text), AddRequest.MaxTitle, "The new title is empty.", $"The title is too long (max {AddRequest.MaxTitle} characters)."),
+        OpMove => OneOf(Keyword(Text), Directions, "Say up or down."),
+        OpPlace => OneOf(Keyword(Text), Destinations, $"Say where: {string.Join(", ", Destinations)}."),
+        OpDrop when !string.IsNullOrWhiteSpace(Text) => (null, "ds drop takes only the task number."),
+        _ => (null, null),
+    };
+
+    private static (string? Text, string? Error) Limited(string text, int max, string empty, string tooLong)
+    {
+        if (text.Length == 0) return (null, empty);
+        return text.Length > max ? (null, tooLong) : (text, null);
+    }
+
+    private static (string? Text, string? Error) OneOf(string text, string[] allowed, string error) =>
+        allowed.Contains(text) ? (text, null) : (null, error);
+
+    /// <summary>The words of a one-line value, with runs of whitespace (newlines included) made one space.</summary>
+    private static string Words(string? text) => string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static string Keyword(string? text) => (text ?? "").Trim().ToLowerInvariant();
 }
 
 /// <summary>How a task is named on the command line: its short number, written <c>17</c> or <c>T17</c> (SPEC §10.21).</summary>
