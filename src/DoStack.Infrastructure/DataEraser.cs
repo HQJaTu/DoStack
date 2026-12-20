@@ -33,6 +33,15 @@ public static class DataEraser
         return new EraseResult(problems);
     }
 
+    /// <summary>Deletes the stack in one data folder: the old folder after a move in Settings, when the user chose
+    /// not to keep a copy there.</summary>
+    public static EraseResult EraseStack(string root)
+    {
+        var problems = new List<string>();
+        EraseStack(root, problems);
+        return new EraseResult(problems);
+    }
+
     private static void EraseStack(string root, List<string> problems)
     {
         DeleteOwn(root, StackFolders, StackFiles, problems);

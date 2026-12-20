@@ -80,4 +80,40 @@ public class DataEraserTests
 
         Assert.True(result.Complete);
     }
+
+    [Fact]
+    public void Erasing_one_folder_deletes_only_its_stack()
+    {
+        using var t = new TempDir();
+        var old = t.Sub("Old"); var local = t.Sub("Local", "DoStack");
+        Write(Path.Combine(old, "devices", "PC1", "ops-2026-12.jsonl"));
+        Write(Path.Combine(old, "snapshot.json"));
+        Write(Path.Combine(old, "my-notes.txt"));
+        Write(Path.Combine(local, "settings.json"));
+
+        var result = DataEraser.EraseStack(old);
+
+        Assert.True(result.Complete);
+        Assert.False(Directory.Exists(Path.Combine(old, "devices")));
+        Assert.True(File.Exists(Path.Combine(old, "my-notes.txt")));
+        Assert.True(File.Exists(Path.Combine(local, "settings.json")));
+    }
+
+    [Fact]
+    public void Changes_written_to_the_old_folder_after_the_copy_are_copied_over()
+    {
+        using var t = new TempDir();
+        var from = t.Sub("Old"); var to = t.Sub("New");
+        var ops = Path.Combine(from, "devices", "PC1", "ops-2026-12.jsonl");
+        Write(ops);
+        Write(Path.Combine(from, "snapshot.json"));
+        StorageMover.Copy(from, to);
+
+        File.AppendAllText(ops, "\nlast change");
+        File.SetLastWriteTimeUtc(ops, DateTime.UtcNow.AddMinutes(1));
+        var copied = StorageMover.CopyChanged(from, to);
+
+        Assert.Equal(1, copied);
+        Assert.Equal(File.ReadAllText(ops), File.ReadAllText(Path.Combine(to, "devices", "PC1", "ops-2026-12.jsonl")));
+    }
 }

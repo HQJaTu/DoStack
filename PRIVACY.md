@@ -135,6 +135,8 @@ DoableStack does not retain user information on developer-operated servers.
 
 Users control their own task data. To delete it, use **Settings → Delete all my data**. After a confirmation, this deletes the task data in the data folder (every task, note and the archive of finished tasks) and the application settings on the computer, and then closes DoableStack. The data can also be deleted by hand, by removing the data folder and the application's folder under `%LOCALAPPDATA%`.
 
+When the user changes the data folder in the settings, DoableStack copies the task data to the new folder and then asks whether the old folder keeps a copy. If the user keeps it, that copy stays where it is until the user deletes it; DoableStack no longer updates it. If the user does not keep it, DoableStack deletes the task data from the old folder after a warning.
+
 When the data folder is in OneDrive, deleting it removes the tasks from all of the user's computers once OneDrive has synchronised the deletion. OneDrive may keep deleted files in its recycle bin for a period that Microsoft sets.
 
 Uninstalling DoableStack removes the application, but not the user's task data or application settings, so that a reinstall or another computer can continue with them. Use **Delete all my data** before uninstalling to remove them.
