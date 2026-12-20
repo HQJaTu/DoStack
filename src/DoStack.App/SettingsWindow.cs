@@ -149,6 +149,15 @@ internal sealed class SettingsWindow : Window
         var problem = StorageResolver.CheckWritable(target);
         if (problem is not null) { Error($"Cannot write to that folder:\n{problem}"); return; }
 
+        if (!MoveTo(target) || !Persist(custom)) return;
+        RestartRequested = true;
+        DialogResult = true; Close();
+    }
+
+    /// <summary>Copies the stack to <paramref name="target"/>, or uses the data already there. False when the user
+    /// declined or the copy failed, and nothing was changed.</summary>
+    private bool MoveTo(string target)
+    {
         try
         {
             if (StorageMover.HasData(target))
@@ -156,20 +165,17 @@ internal sealed class SettingsWindow : Window
                 var use = MessageBox.Show(this,
                     $"{target}\nalready contains DoStack data.\n\nUse that data as it is? Your current stack is NOT copied there; it stays in:\n{_current.Root}",
                     "Folder already has data", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-                if (use != MessageBoxResult.Yes) return;
+                return use == MessageBoxResult.Yes;
             }
-            else if (StorageMover.Copy(_current.Root, target) == MoveOutcome.Copied && !KeepOldCopy())
+            if (StorageMover.Copy(_current.Root, target) == MoveOutcome.Copied && !KeepOldCopy())
                 DeleteOldRoot = _current.Root;
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Error($"Copying the data failed, so nothing was changed:\n{ex.Message}");
-            return;
+            return false;
         }
-
-        if (!Persist(custom)) return;
-        RestartRequested = true;
-        DialogResult = true; Close();
     }
 
     // The user decides whether a copy stays behind; deleting it is the choice that needs the warning.
