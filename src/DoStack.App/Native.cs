@@ -3,17 +3,22 @@ using System.Text;
 
 namespace DoStack.App;
 
-internal static class Native
+internal static partial class Native
 {
     public const int WM_HOTKEY = 0x0312;
     public const uint MOD_ALT = 1, MOD_SHIFT = 4, MOD_WIN = 8, MOD_NOREPEAT = 0x4000;
 
-    [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
-    [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    // LibraryImport generates the marshalling at build time; it needs AllowUnsafeBlocks in the project. Win32 BOOL is
+    // four bytes, so every bool says so. GetWindowText stays on DllImport: LibraryImport cannot marshal a StringBuilder.
+    [LibraryImport("user32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnregisterHotKey(IntPtr h, int id);
+    [LibraryImport("user32.dll")] public static partial IntPtr GetForegroundWindow();
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [LibraryImport("user32.dll")] private static partial uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
     /// <summary>True if the window belongs to this app (for example the panel the user just clicked "Add" in).</summary>
     public static bool IsOwn(IntPtr hwnd)

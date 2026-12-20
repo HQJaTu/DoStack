@@ -219,38 +219,48 @@ internal sealed class FlyoutWindow : Window
     {
         var keep = (_list.SelectedItem as Row)?.Item?.Id;
         var rows = new List<Row>();
-        void Section(string title, HeaderKind kind) => rows.Add(new Row(title, null, Header: true, Kind: kind));
-
-        Section($"#1 NOW   {_stack.Now.Count}/{WorkStack.MaxPerLevel}", HeaderKind.Now);
-        if (_stack.Levels.Count == 0)
-            rows.Add(new Row(_stack.Inbox.Count > 0
-                ? "   (nothing yet: put an Inbox item here with 1 or 2)"
-                : "   (empty: click ＋ New task, or press Win+Alt+Q anywhere)", null, Header: true, Kind: HeaderKind.Now));
-        for (int i = 0; i < _stack.Levels.Count; i++)
-        {
-            if (i == 1) Section("#2 NEXT", HeaderKind.Next);
-            if (i == 2) Section("STACK", HeaderKind.Stack);
-            var lv = _stack.Levels[i];
-            for (int k = 0; k < lv.Count; k++)
-            {
-                var prefix = i >= 2 ? $"#{i + 1}  " : "";
-                var bar = lv.Count > 1 ? "┃ " : "  ";
-                rows.Add(new Row($"{prefix}{bar}{lv[k].Title}{LinkMark(lv[k])}", lv[k], i));
-            }
-        }
-        if (_stack.Waiting.Count > 0)
-        {
-            Section($"WAITING   {_stack.Waiting.Count}", HeaderKind.Waiting);
-            foreach (var w in _stack.Waiting) rows.Add(new Row($"  ⏸ {w.Title}{LinkMark(w)}  —  {w.WaitingOn}", w));
-        }
-        Section($"📥 INBOX   {_stack.Inbox.Count}", HeaderKind.Inbox);
-        foreach (var x in _stack.Inbox) rows.Add(new Row($"  {(x.LowPriority ? "⬇ " : "")}{x.Title}{LinkMark(x)}", x)); // ⬇ = captured as "later" (Claude Code /ds-later)
+        AddStackRows(rows);
+        AddWaitingRows(rows);
+        AddInboxRows(rows);
 
         _list.ItemsSource = rows;
         var sel = rows.FirstOrDefault(r => r.Item?.Id == keep) ?? rows.FirstOrDefault(r => r.Item is not null);
         _list.SelectedItem = sel;
         _status.Text = "1 Now solo · 2 Now parallel · 3 Next · 4 Bottom · D done · W wait · Del drop · N or + add · E edit · click link or O to open · Alt+↑↓ move · drag to place · Ctrl+Z undo · Ctrl+, settings · Ctrl+Q quit · right-click for a menu · Esc close";
         _status.TextWrapping = TextWrapping.Wrap;
+    }
+
+    private static Row Section(string title, HeaderKind kind) => new(title, null, Header: true, Kind: kind);
+
+    private void AddStackRows(List<Row> rows)
+    {
+        rows.Add(Section($"#1 NOW   {_stack.Now.Count}/{WorkStack.MaxPerLevel}", HeaderKind.Now));
+        if (_stack.Levels.Count == 0)
+            rows.Add(Section(_stack.Inbox.Count > 0
+                ? "   (nothing yet: put an Inbox item here with 1 or 2)"
+                : "   (empty: click ＋ New task, or press Win+Alt+Q anywhere)", HeaderKind.Now));
+        for (int i = 0; i < _stack.Levels.Count; i++)
+        {
+            if (i == 1) rows.Add(Section("#2 NEXT", HeaderKind.Next));
+            if (i == 2) rows.Add(Section("STACK", HeaderKind.Stack));
+            var lv = _stack.Levels[i];
+            var prefix = i >= 2 ? $"#{i + 1}  " : "";
+            var bar = lv.Count > 1 ? "┃ " : "  ";
+            foreach (var t in lv) rows.Add(new Row($"{prefix}{bar}{t.Title}{LinkMark(t)}", t, i));
+        }
+    }
+
+    private void AddWaitingRows(List<Row> rows)
+    {
+        if (_stack.Waiting.Count == 0) return;
+        rows.Add(Section($"WAITING   {_stack.Waiting.Count}", HeaderKind.Waiting));
+        foreach (var w in _stack.Waiting) rows.Add(new Row($"  ⏸ {w.Title}{LinkMark(w)}  —  {w.WaitingOn}", w));
+    }
+
+    private void AddInboxRows(List<Row> rows)
+    {
+        rows.Add(Section($"📥 INBOX   {_stack.Inbox.Count}", HeaderKind.Inbox));
+        foreach (var x in _stack.Inbox) rows.Add(new Row($"  {(x.LowPriority ? "⬇ " : "")}{x.Title}{LinkMark(x)}", x)); // ⬇ = captured as "later" (Claude Code /ds-later)
     }
 
     private void OnKey(object sender, KeyEventArgs e)
@@ -262,17 +272,24 @@ internal sealed class FlyoutWindow : Window
         var row = _list.SelectedItem as Row;
         var item = row?.Item;
 
-        e.Handled = true;
-        if (key == Key.Escape) { Hide(); return; }
-        if (ctrl && key == Key.Z) { _stack.Undo(); return; }
-        if ((key is Key.N or Key.OemPlus or Key.Add) && !ctrl && !alt) { AddRequested?.Invoke(); return; }
-        if (ctrl && key == Key.Q) { Hide(); ExitRequested?.Invoke(); return; }
-        if (ctrl && key == Key.OemComma) { Hide(); SettingsRequested?.Invoke(); return; }
-        if (alt && key is Key.Up or Key.Down && item is not null) { _stack.Move(item.Id, key == Key.Up ? -1 : 1); return; }
-        if (key is Key.Up or Key.Down) { Step(key == Key.Up ? -1 : 1); return; }
-        if (item is null) { e.Handled = false; return; }
+        e.Handled = RunPanelKey(key, ctrl, alt, item) || (item is not null && RunOnItem(key, shift, row!, item));
+    }
 
-        if (!RunOnItem(key, shift, row!, item)) e.Handled = false;
+    // Keys that work whatever is selected (closing, undo, adding, quitting, settings, moving the selection).
+    private bool RunPanelKey(Key key, bool ctrl, bool alt, WorkItem? item)
+    {
+        switch (key)
+        {
+            case Key.Escape: Hide(); break;
+            case Key.Z when ctrl: _stack.Undo(); break;
+            case Key.N or Key.OemPlus or Key.Add when !ctrl && !alt: AddRequested?.Invoke(); break;
+            case Key.Q when ctrl: Hide(); ExitRequested?.Invoke(); break;
+            case Key.OemComma when ctrl: Hide(); SettingsRequested?.Invoke(); break;
+            case Key.Up or Key.Down when alt && item is not null: _stack.Move(item.Id, key == Key.Up ? -1 : 1); break;
+            case Key.Up or Key.Down: Step(key == Key.Up ? -1 : 1); break;
+            default: return false;
+        }
+        return true;
     }
 
     // The one place that maps an item command to its Core call; keys and the right-click menu both come here.
@@ -420,53 +437,57 @@ internal sealed class FlyoutWindow : Window
     private DropPlan? PlanDrop(Point p)
     {
         if (_list.ItemsSource is not IReadOnlyList<Row> rows || rows.Count == 0) return null;
-        double width = _list.ActualWidth;
-
-        Rect? BoundsOf(int i)
-        {
-            if (_list.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement c || !c.IsVisible) return null;
-            return new Rect(c.TranslatePoint(new Point(0, 0), _list), new Size(c.ActualWidth, c.ActualHeight));
-        }
 
         for (int i = 0; i < rows.Count; i++)
         {
             if (BoundsOf(i) is not Rect r || p.Y < r.Top || p.Y > r.Bottom) continue;
             var row = rows[i];
-
-            if (row.Header)
-            {
-                return row.Kind switch
-                {
-                    HeaderKind.Now => new DropPlan(it => _stack.NowSolo(it.Id), r, false),
-                    HeaderKind.Next => new DropPlan(it => _stack.NextUp(it.Id), r, false),
-                    HeaderKind.Stack => new DropPlan(it => _stack.Bottom(it.Id), r, false),
-                    HeaderKind.Waiting => new DropPlan(_ => PlaceResult.Ok, r, false, AsksWho: true),
-                    _ => null,
-                };
-            }
+            if (row.Header) return PlanOnHeader(row.Kind, r);
             if (row.Item is null) return null;
             if (row.Level < 0)
                 return row.Item.State == WorkState.Waiting ? new DropPlan(_ => PlaceResult.Ok, r, false, AsksWho: true) : null;
-
-            // A stack row: top/bottom quarter of a level's first/last row = between levels; otherwise join that level.
-            int first = i, last = i;
-            while (first > 0 && rows[first - 1].Level == row.Level && rows[first - 1].Item is not null) first--;
-            while (last < rows.Count - 1 && rows[last + 1].Level == row.Level && rows[last + 1].Item is not null) last++;
-            double rel = (p.Y - r.Top) / Math.Max(r.Height, 1);
-            int lv = row.Level;
-            if (rel < 0.25 && i == first)
-                return new DropPlan(it => _stack.PlaceBetween(it.Id, lv), new Rect(0, r.Top - 1, width, 3), true);
-            if (rel > 0.75 && i == last)
-                return new DropPlan(it => _stack.PlaceBetween(it.Id, lv + 1), new Rect(0, r.Bottom - 1, width, 3), true);
-
-            var top = BoundsOf(first) ?? r; var bottom = BoundsOf(last) ?? r;
-            return new DropPlan(it => _stack.Join(it.Id, lv), new Rect(0, top.Top, width, bottom.Bottom - top.Top), false, FullLevel: lv);
+            return PlanOnStackRow(rows, i, r, p);
         }
 
         // Below the last row: the bottom of the stack.
         if (BoundsOf(rows.Count - 1) is Rect end && p.Y > end.Bottom)
-            return new DropPlan(it => _stack.Bottom(it.Id), new Rect(0, end.Bottom - 1, width, 3), true);
+            return new DropPlan(it => _stack.Bottom(it.Id), new Rect(0, end.Bottom - 1, _list.ActualWidth, 3), true);
         return null;
+    }
+
+    private Rect? BoundsOf(int i)
+    {
+        if (_list.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement c || !c.IsVisible) return null;
+        return new Rect(c.TranslatePoint(new Point(0, 0), _list), new Size(c.ActualWidth, c.ActualHeight));
+    }
+
+    private DropPlan? PlanOnHeader(HeaderKind kind, Rect r) => kind switch
+    {
+        HeaderKind.Now => new DropPlan(it => _stack.NowSolo(it.Id), r, false),
+        HeaderKind.Next => new DropPlan(it => _stack.NextUp(it.Id), r, false),
+        HeaderKind.Stack => new DropPlan(it => _stack.Bottom(it.Id), r, false),
+        HeaderKind.Waiting => new DropPlan(_ => PlaceResult.Ok, r, false, AsksWho: true),
+        _ => null,
+    };
+
+    // A stack row: top/bottom quarter of a level's first/last row = between levels; otherwise join that level.
+    private DropPlan PlanOnStackRow(IReadOnlyList<Row> rows, int i, Rect r, Point p)
+    {
+        double width = _list.ActualWidth;
+        int lv = rows[i].Level;
+        bool SameLevel(int k) => rows[k].Level == lv && rows[k].Item is not null;
+        int first = i, last = i;
+        while (first > 0 && SameLevel(first - 1)) first--;
+        while (last < rows.Count - 1 && SameLevel(last + 1)) last++;
+
+        double rel = (p.Y - r.Top) / Math.Max(r.Height, 1);
+        if (rel < 0.25 && i == first)
+            return new DropPlan(it => _stack.PlaceBetween(it.Id, lv), new Rect(0, r.Top - 1, width, 3), true);
+        if (rel > 0.75 && i == last)
+            return new DropPlan(it => _stack.PlaceBetween(it.Id, lv + 1), new Rect(0, r.Bottom - 1, width, 3), true);
+
+        var top = BoundsOf(first) ?? r; var bottom = BoundsOf(last) ?? r;
+        return new DropPlan(it => _stack.Join(it.Id, lv), new Rect(0, top.Top, width, bottom.Bottom - top.Top), false, FullLevel: lv);
     }
 
     private void Step(int dir)

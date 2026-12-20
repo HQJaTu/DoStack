@@ -36,19 +36,7 @@ internal sealed class TrayApp : IDisposable
         // Restore the queue before any window looks at it (SPEC §6.2).
         _appSettings = _settingsStore.Load();
         _location = StorageResolver.Resolve(_appSettings, _oneDrive, _localAppData);
-        try
-        {
-            // Other devices' changes arrive on watcher/timer threads; the stack belongs to the UI thread.
-            _storage = QueueStorage.Open(_stack, _location, Environment.MachineName,
-                post: a => System.Windows.Application.Current.Dispatcher.BeginInvoke(a));
-            _storage.Problem += ShowProblem;
-            if (_storage.Notice is not null) _startupMessages.Add(_storage.Notice);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Keep running so the user can fix the folder in Settings, but say loudly that nothing is saved.
-            _startupMessages.Add($"Could not open your stack in {_location.Root}: {ex.Message}\nChanges are NOT being saved. Open Settings to choose another folder.");
-        }
+        _storage = OpenStorage();
         if (_location.Warning is not null) _startupMessages.Add(_location.Warning);
         else if (_location.Kind == StorageKind.Local)
             _startupMessages.Add($"No signed-in OneDrive was found, so your stack is saved only on this PC ({_location.Root}).");
@@ -59,33 +47,15 @@ internal sealed class TrayApp : IDisposable
         _flyout.SettingsRequested += OpenSettings;
         _flyout.AddRequested += () => _capture.ShowCapture();
         _flyout.ExitRequested += () => System.Windows.Application.Current.Shutdown();
-        _capture.CommandEntered += c =>
-        {
-            if (c == AppCommand.Exit) System.Windows.Application.Current.Shutdown();
-            else if (c == AppCommand.Restart) Restart();
-            else if (c == AppCommand.Compact) _ = CompactAndTell();
-        };
+        _capture.CommandEntered += OnCommand;
 
         // Claude Code's door (SPEC §7.4): tasks arrive on a pipe while we run, or in the spool folder while we did not.
-        var spooled = new Spool(Spool.DefaultFolder(_localAppData))
-            .Drain(r => { AgentActions.Handle(_stack, AgentRequest.ForAdd(r)); return true; });
-        if (spooled > 0)
-            _startupMessages.Add($"{spooled} task{(spooled == 1 ? " was" : "s were")} added to the Inbox from Claude Code while DoStack was not running.");
+        DrainSpool();
         _agent = new AgentPipeServer(r => System.Windows.Application.Current.Dispatcher.Invoke(() => AgentActions.Handle(_stack, r)));
 
         _icon = new NotifyIcon { Icon = AppIcon.Tray(), Visible = true, Text = AppName };
-        _icon.MouseClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left) _flyout.Toggle();
-            else if (e.Button == MouseButtons.Middle) _capture.ShowCapture();
-        };
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("New task  (Win+Alt+Q)", null, (_, _) => _capture.ShowCapture());
-        menu.Items.Add("Open stack  (Win+Shift+Q)", null, (_, _) => _flyout.Toggle());
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Settings…", null, (_, _) => OpenSettings());
-        menu.Items.Add("Exit", null, (_, _) => System.Windows.Application.Current.Shutdown());
-        _icon.ContextMenuStrip = menu;
+        _icon.MouseClick += OnIconClick;
+        _icon.ContextMenuStrip = TrayMenu();
 
         // hidden message-only window for WM_HOTKEY
         _msgWindow = new HwndSource(new HwndSourceParameters("DoStackHotkeys") { ParentWindow = new IntPtr(-3) /* HWND_MESSAGE */ });
@@ -99,11 +69,65 @@ internal sealed class TrayApp : IDisposable
         foreach (var m in _startupMessages) _icon.ShowBalloonTip(8000, AppName, m, ToolTipIcon.Warning);
 
         // Monthly compaction (SPEC §6.5), once the message loop runs: the disk work is off the UI thread, the rest is quick.
-        System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() => _ = CompactIfDue()));
+    }
+
+    private QueueStorage? OpenStorage()
+    {
+        try
         {
-            var r = await Compact(onlyIfDue: true);
-            if (r.Failed || (r.Ran && r.Note is not null)) _icon.ShowBalloonTip(8000, AppName, r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
-        }));
+            // Other devices' changes arrive on watcher/timer threads; the stack belongs to the UI thread.
+            var storage = QueueStorage.Open(_stack, _location, Environment.MachineName,
+                post: a => System.Windows.Application.Current.Dispatcher.BeginInvoke(a));
+            storage.Problem += ShowProblem;
+            if (storage.Notice is not null) _startupMessages.Add(storage.Notice);
+            return storage;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep running so the user can fix the folder in Settings, but say loudly that nothing is saved.
+            _startupMessages.Add($"Could not open your stack in {_location.Root}: {ex.Message}\nChanges are NOT being saved. Open Settings to choose another folder.");
+            return null;
+        }
+    }
+
+    private void DrainSpool()
+    {
+        var spooled = new Spool(Spool.DefaultFolder(_localAppData))
+            .Drain(r => { AgentActions.Handle(_stack, AgentRequest.ForAdd(r)); return true; });
+        if (spooled > 0)
+            _startupMessages.Add($"{spooled} task{(spooled == 1 ? " was" : "s were")} added to the Inbox from Claude Code while DoStack was not running.");
+    }
+
+    private void OnCommand(AppCommand c)
+    {
+        if (c == AppCommand.Exit) System.Windows.Application.Current.Shutdown();
+        else if (c == AppCommand.Restart) Restart();
+        else if (c == AppCommand.Compact) _ = CompactAndTell();
+    }
+
+    private void OnIconClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left) _flyout.Toggle();
+        else if (e.Button == MouseButtons.Middle) _capture.ShowCapture();
+    }
+
+    private ContextMenuStrip TrayMenu()
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("New task  (Win+Alt+Q)", null, (_, _) => _capture.ShowCapture());
+        menu.Items.Add("Open stack  (Win+Shift+Q)", null, (_, _) => _flyout.Toggle());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Settings…", null, (_, _) => OpenSettings());
+        menu.Items.Add("Exit", null, (_, _) => System.Windows.Application.Current.Shutdown());
+        return menu;
+    }
+
+    // At startup, say something only when compaction failed or has something to report.
+    private async Task CompactIfDue()
+    {
+        var r = await Compact(onlyIfDue: true);
+        if (r.Failed || (r.Ran && r.Note is not null)) _icon.ShowBalloonTip(8000, AppName, r.Summary, r.Failed ? ToolTipIcon.Warning : ToolTipIcon.Info);
     }
 
     private Task<CompactionResult> Compact(bool onlyIfDue) =>

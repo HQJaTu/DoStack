@@ -13,7 +13,17 @@ public static class QueueReport
     {
         var sb = new StringBuilder();
         int levels = scope switch { QueueScope.Now => 1, QueueScope.Next => 2, _ => stack.Levels.Count };
+        Levels(sb, stack, levels);
+        if (scope == QueueScope.Stack)
+        {
+            Waiting(sb, stack);
+            Inbox(sb, stack);
+        }
+        return sb.ToString().TrimEnd();
+    }
 
+    private static void Levels(StringBuilder sb, WorkStack stack, int levels)
+    {
         if (stack.Levels.Count == 0) sb.AppendLine("Nothing is in the stack: the queue has no Now.");
         for (int i = 0; i < Math.Min(levels, stack.Levels.Count); i++)
         {
@@ -22,19 +32,20 @@ public static class QueueReport
             sb.AppendLine(level.Count > 1 ? $"{label}  ({level.Count} tasks of equal priority, can be done in parallel)" : label);
             foreach (var t in level) Task(sb, t);
         }
+    }
 
-        if (scope == QueueScope.Stack)
-        {
-            if (stack.Waiting.Count > 0)
-            {
-                sb.AppendLine($"WAITING ({stack.Waiting.Count})");
-                foreach (var w in stack.Waiting) Task(sb, w, $"waiting on {w.WaitingOn}");
-            }
-            sb.AppendLine($"INBOX ({stack.Inbox.Count}, not yet prioritised)");
-            foreach (var x in stack.Inbox.Take(MaxInboxTitles)) sb.AppendLine($"- [T{x.Number}] {x.Title}{(x.LowPriority ? "  [low priority]" : "")}");
-            if (stack.Inbox.Count > MaxInboxTitles) sb.AppendLine($"- … and {stack.Inbox.Count - MaxInboxTitles} more");
-        }
-        return sb.ToString().TrimEnd();
+    private static void Waiting(StringBuilder sb, WorkStack stack)
+    {
+        if (stack.Waiting.Count == 0) return;
+        sb.AppendLine($"WAITING ({stack.Waiting.Count})");
+        foreach (var w in stack.Waiting) Task(sb, w, $"waiting on {w.WaitingOn}");
+    }
+
+    private static void Inbox(StringBuilder sb, WorkStack stack)
+    {
+        sb.AppendLine($"INBOX ({stack.Inbox.Count}, not yet prioritised)");
+        foreach (var x in stack.Inbox.Take(MaxInboxTitles)) sb.AppendLine($"- [T{x.Number}] {x.Title}{(x.LowPriority ? "  [low priority]" : "")}");
+        if (stack.Inbox.Count > MaxInboxTitles) sb.AppendLine($"- … and {stack.Inbox.Count - MaxInboxTitles} more");
     }
 
     private static void Task(StringBuilder sb, WorkItem t, string? extra = null)
