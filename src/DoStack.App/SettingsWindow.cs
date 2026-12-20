@@ -6,8 +6,8 @@ using DoStack.Infrastructure;
 
 namespace DoStack.App;
 
-/// <summary>Settings: where the data is stored. Changing it copies the data to the new folder (the old one is
-/// left alone) and asks the app to restart so it reads from there. Also runs compaction on demand (SPEC §6.5), the
+/// <summary>Settings: where the data is stored. Changing it copies the data to the new folder, asks whether the old
+/// folder keeps a copy or is deleted, and asks the app to restart so it reads from there. Also runs compaction on demand (SPEC §6.5), the
 /// mouse way to do what /compact does.</summary>
 internal sealed class SettingsWindow : Window
 {
@@ -22,6 +22,13 @@ internal sealed class SettingsWindow : Window
     private readonly TextBlock _compactResult = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
 
     public bool RestartRequested { get; private set; }
+
+    /// <summary>The old data folder, when the user chose to delete it after the move; the app deletes it once its
+    /// storage is closed, so its last writes cannot land there afterwards.</summary>
+    public string? DeleteOldRoot { get; private set; }
+
+    /// <summary>The user confirmed "Delete all my data"; the app does it once this window is closed.</summary>
+    public bool EraseRequested { get; private set; }
 
     public SettingsWindow(StorageLocation current, StorageLocation defaultLocation, AppSettings settings, SettingsStore store,
         Func<Task<string>> compact)
@@ -64,7 +71,7 @@ internal sealed class SettingsWindow : Window
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "Existing data is copied to the new folder; the old folder is left untouched. " +
+            Text = "Existing data is copied to the new folder; you then choose whether the old folder keeps a copy. " +
                    "Pick a folder inside your OneDrive folder to sync across devices. The app restarts to switch.",
             Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14)
         });
@@ -79,6 +86,18 @@ internal sealed class SettingsWindow : Window
         _compactButton.Click += async (_, _) => await CompactNow();
         panel.Children.Add(_compactButton);
         panel.Children.Add(_compactResult);
+        panel.Children.Add(new Border { Height = 16 });
+
+        panel.Children.Add(Heading("Your data"));
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Deletes your stack (every task, note and the archive) from the data folder, and this PC's settings. " +
+                   "DoStack then closes. Uninstalling does not do this.",
+            Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+        });
+        var erase = new Button { Content = "Delete all my data…", Padding = new Thickness(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        erase.Click += (_, _) => ConfirmErase();
+        panel.Children.Add(erase);
         panel.Children.Add(new Border { Height = 16 });
 
         var useDefault = new Button { Content = "Reset to default", ToolTip = _default.Root, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0) };
@@ -130,6 +149,15 @@ internal sealed class SettingsWindow : Window
         var problem = StorageResolver.CheckWritable(target);
         if (problem is not null) { Error($"Cannot write to that folder:\n{problem}"); return; }
 
+        if (!MoveTo(target) || !Persist(custom)) return;
+        RestartRequested = true;
+        DialogResult = true; Close();
+    }
+
+    /// <summary>Copies the stack to <paramref name="target"/>, or uses the data already there. False when the user
+    /// declined or the copy failed, and nothing was changed.</summary>
+    private bool MoveTo(string target)
+    {
         try
         {
             if (StorageMover.HasData(target))
@@ -137,18 +165,56 @@ internal sealed class SettingsWindow : Window
                 var use = MessageBox.Show(this,
                     $"{target}\nalready contains DoStack data.\n\nUse that data as it is? Your current stack is NOT copied there; it stays in:\n{_current.Root}",
                     "Folder already has data", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-                if (use != MessageBoxResult.Yes) return;
+                return use == MessageBoxResult.Yes;
             }
-            else StorageMover.Copy(_current.Root, target);
+            if (StorageMover.Copy(_current.Root, target) == MoveOutcome.Copied && !KeepOldCopy())
+                DeleteOldRoot = _current.Root;
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Error($"Copying the data failed, so nothing was changed:\n{ex.Message}");
-            return;
+            return false;
         }
+    }
 
-        if (!Persist(custom)) return;
-        RestartRequested = true;
+    // The user decides whether a copy stays behind; deleting it is the choice that needs the warning.
+    private bool KeepOldCopy()
+    {
+        var keep = MessageBox.Show(this,
+            $"Your stack was copied to the new folder.\n\nKeep a copy in the old folder too?\n{_current.Root}\n\n" +
+            "Yes: the old folder keeps a copy, which DoStack no longer updates or deletes.\nNo: delete it from the old folder.",
+            "Keep a copy in the old folder?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+        if (keep == MessageBoxResult.Yes) return true;
+        var delete = MessageBox.Show(this,
+            $"Delete your stack from the old folder?\n{_current.Root}\n\n" +
+            "Every task, note and the archive there are deleted permanently once DoStack restarts. Your stack itself is safe " +
+            "in the new folder. Other files in the old folder are not touched." + SyncWarning(_current) +
+            "\n\nNo keeps the copy.",
+            "Delete the old copy", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        return delete != MessageBoxResult.Yes;
+    }
+
+    // DoStack knows a folder syncs only when it is the detected OneDrive; a folder the user picked may or may not.
+    private static string SyncWarning(StorageLocation where) => where.Kind switch
+    {
+        StorageKind.OneDrive => "\n\nThis folder is in OneDrive, so the stack is deleted on your other PCs too. " +
+                                "Close DoStack on those PCs first; one that is still running writes its tasks back.",
+        StorageKind.Custom => "\n\nIf this folder syncs to your other PCs, the stack is deleted on them too. " +
+                              "Close DoStack on those PCs first; one that is still running writes its tasks back.",
+        _ => "",
+    };
+
+    private void ConfirmErase()
+    {
+        var shared = SyncWarning(_current);
+        var answer = MessageBox.Show(this,
+            "Delete ALL your DoStack data?\n\n" +
+            $"Every task, note and the archive in\n{_current.Root}\nand this PC's DoStack settings are deleted permanently. " +
+            "Undo cannot bring them back." + shared + "\n\nDoStack closes when it is done.",
+            "Delete all my data", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        EraseRequested = true;
         DialogResult = true; Close();
     }
 

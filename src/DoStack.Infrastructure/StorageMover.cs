@@ -2,7 +2,8 @@ namespace DoStack.Infrastructure;
 
 public enum MoveOutcome { Copied, TargetAlreadyHasData, NothingToCopy, SameFolder }
 
-/// <summary>Copies the queue data when the user changes the storage folder (the old folder is left in place, never deleted).</summary>
+/// <summary>Copies the queue data when the user changes the storage folder. The old folder is left in place; Settings
+/// then asks whether to keep it as a copy or delete it (<see cref="DataEraser.EraseStack"/>).</summary>
 public static class StorageMover
 {
     /// <summary>Copies <paramref name="fromRoot"/> into <paramref name="toRoot"/> unless the target already holds queue data
@@ -17,6 +18,27 @@ public static class StorageMover
 
         CopyDirectory(new DirectoryInfo(fromRoot), new DirectoryInfo(toRoot));
         return MoveOutcome.Copied;
+    }
+
+    /// <summary>Copies again every file that changed in <paramref name="fromRoot"/> since <see cref="Copy"/>: the app keeps
+    /// writing to the old folder until it restarts, and those last changes must not be lost when the old folder is
+    /// deleted. Returns how many files were copied.</summary>
+    public static int CopyChanged(string fromRoot, string toRoot)
+    {
+        if (!Directory.Exists(fromRoot)) return 0;
+        int copied = 0;
+        foreach (var f in Directory.EnumerateFiles(fromRoot, "*", SearchOption.AllDirectories))
+        {
+            var name = Path.GetFileName(f);
+            if (name.StartsWith(".write-test-", StringComparison.Ordinal) || name.EndsWith(".tmp", StringComparison.Ordinal)) continue;
+            var target = Path.Combine(toRoot, Path.GetRelativePath(fromRoot, f));
+            if (File.Exists(target) && File.GetLastWriteTimeUtc(target) >= File.GetLastWriteTimeUtc(f)
+                                    && new FileInfo(target).Length == new FileInfo(f).Length) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(f, target, overwrite: true);
+            copied++;
+        }
+        return copied;
     }
 
     /// <summary>True if the folder already contains queue data.</summary>

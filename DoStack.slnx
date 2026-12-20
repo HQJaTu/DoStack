@@ -7,6 +7,7 @@
     <File Path="Directory.Build.props" />
     <File Path="img/Logo ver1/DoStack Logo.png" />
     <File Path="img/Logo ver1/dostack.ico" />
+    <File Path="PRIVACY.md" />
     <File Path="README.md" />
     <File Path="spec/SPEC.md" />
     <File Path="spec/TODO.md" />

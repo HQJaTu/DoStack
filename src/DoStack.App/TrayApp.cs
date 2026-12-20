@@ -24,10 +24,10 @@ internal sealed class TrayApp : IDisposable
     private readonly IOneDriveSource _oneDrive = new WindowsOneDriveSource();
     private readonly string _localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     private readonly StorageLocation _location;
-    private readonly QueueStorage? _storage;
+    private QueueStorage? _storage; // not readonly: Delete all my data closes it early
     // The tray tooltip and every balloon's title.
     private const string AppName = "DoStack";
-    private readonly AgentPipeServer? _agent;
+    private AgentPipeServer? _agent;
     private readonly List<string> _startupMessages = new();
     private DateTime _lastProblemBalloon = DateTime.MinValue;
 
@@ -153,7 +153,47 @@ internal sealed class TrayApp : IDisposable
         var def = StorageResolver.Default(_oneDrive, _localAppData);
         var win = new SettingsWindow(_location, def, _appSettings, _settingsStore, async () => (await Compact(onlyIfDue: false)).Summary);
         win.ShowDialog();
-        if (win.RestartRequested) Restart();
+        if (win.EraseRequested) EraseAllData();
+        else if (win.DeleteOldRoot is not null) MoveAndDeleteOld(win.DeleteOldRoot);
+        else if (win.RestartRequested) Restart();
+    }
+
+    // The user moved the data and chose not to keep a copy. Storage is closed first, its last writes copied over, and
+    // only then is the old stack deleted, so no change is lost. Then the app restarts on the new folder.
+    private void MoveAndDeleteOld(string oldRoot)
+    {
+        _agent?.Dispose(); _agent = null;
+        _storage?.Dispose(); _storage = null;
+        var newLocation = StorageResolver.Resolve(_settingsStore.Load(), _oneDrive, _localAppData);
+        try
+        {
+            StorageMover.CopyChanged(oldRoot, newLocation.Root);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Windows.MessageBox.Show($"Your latest changes could not be copied to the new folder, so the old folder was NOT deleted:\n{oldRoot}\n\n{ex.Message}",
+                AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Restart();
+            return;
+        }
+        var result = DataEraser.EraseStack(oldRoot);
+        if (!result.Complete)
+            System.Windows.MessageBox.Show("Some files in the old folder could not be deleted, so delete them by hand:\n\n" + string.Join("\n", result.Problems.Take(10)),
+                AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+        Restart();
+    }
+
+    // Settings → Delete all my data (PRIVACY.md §8). Storage is closed first so nothing is written back afterwards.
+    private void EraseAllData()
+    {
+        _agent?.Dispose(); _agent = null;
+        _storage?.Dispose(); _storage = null;
+        var result = DataEraser.Erase(_location.Root, AppFolders.Local(_localAppData));
+        var message = result.Complete
+            ? "All your DoStack data was deleted. DoStack will now close."
+            : "Some files could not be deleted, so delete them by hand:\n\n" + string.Join("\n", result.Problems.Take(10)) + "\n\nDoStack will now close.";
+        System.Windows.MessageBox.Show(message, AppName, MessageBoxButton.OK, result.Complete ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        System.Windows.Application.Current.Shutdown();
     }
 
     // The new process asks this one to exit (--replace), so no tray icon is needed and the single-instance lock is handed over.
