@@ -90,7 +90,7 @@ These come from what the prototype has already taught us. Follow them for all ne
 
 ## Pull requests, tags and releases
 
-- **`main` is protected** (ruleset "Protect main", 2026-12-19): every change goes through a pull request from a branch. Squash merge only; required checks *Build and test*, *Build MSI* (`ci.yml`) and *Version label* (`check-labels.yml`), and the branch must be up to date. No approval is needed (one developer), and nobody bypasses it, admins included. Never push to `main`.
+- **`main` is protected** (ruleset "Protect main", 2026-12-19): every change goes through a pull request from a branch. Squash merge only; required checks *Build and test*, *Build MSI* (`ci.yml`), *Version label* (`check-labels.yml`) and *SonarCloud Code Analysis* (SonarQube Cloud's quality gate, "Sonar way": among others 80% coverage of the lines the pull request changes), and the branch must be up to date. No approval is needed (one developer), and nobody bypasses it, admins included. Never push to `main`.
 - **The development machine cannot push to GitHub.** It sends new commits as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`); the machine with GitHub access pushes them to a branch and opens a pull request. The development machine catches up with `git pull`.
 - **Every merge is tagged** by `tag.yml`. The pull request's labels pick the version (`.github/scripts/next-version.sh`, the one place with the rules):
 
