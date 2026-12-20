@@ -49,34 +49,22 @@ public sealed record AgentRequest(
     }
 
     /// <summary>The cleaned text of a change; done and drop carry none.</summary>
-    private (string? Text, string? Error) CheckText()
+    private (string? Text, string? Error) CheckText() => Op switch
     {
-        switch (Op)
-        {
-            case OpWait:
-                var whom = Words(Text);
-                if (whom.Length == 0) return (null, "Say who it is waiting on.");
-                return whom.Length > MaxWaitingOn ? (null, $"Too long (max {MaxWaitingOn} characters).") : (whom, null);
-            case OpNote:
-                var note = (Text ?? "").Trim();
-                if (note.Length == 0) return (null, "The note is empty.");
-                return note.Length > MaxNote ? (null, $"The note is too long (max {MaxNote} characters).") : (note, null);
-            case OpEdit:
-                var title = Words(Text);
-                if (title.Length == 0) return (null, "The new title is empty.");
-                return title.Length > AddRequest.MaxTitle ? (null, $"The title is too long (max {AddRequest.MaxTitle} characters).") : (title, null);
-            case OpMove:
-                var direction = Keyword(Text);
-                return Directions.Contains(direction) ? (direction, null) : (null, "Say up or down.");
-            case OpPlace:
-                var destination = Keyword(Text);
-                return Destinations.Contains(destination) ? (destination, null) : (null, $"Say where: {string.Join(", ", Destinations)}.");
-            case OpDrop when !string.IsNullOrWhiteSpace(Text):
-                return (null, "ds drop takes only the task number.");
-            default:
-                return (null, null);
-        }
-    }
+        OpWait => Limited(Words(Text), MaxWaitingOn, "Say who it is waiting on.", $"Too long (max {MaxWaitingOn} characters)."),
+        OpNote => Limited((Text ?? "").Trim(), MaxNote, "The note is empty.", $"The note is too long (max {MaxNote} characters)."),
+        OpEdit => Limited(Words(Text), AddRequest.MaxTitle, "The new title is empty.", $"The title is too long (max {AddRequest.MaxTitle} characters)."),
+        OpMove => OneOf(Keyword(Text), Directions, "Say up or down."),
+        OpPlace => OneOf(Keyword(Text), Destinations, $"Say where: {string.Join(", ", Destinations)}."),
+        OpDrop when !string.IsNullOrWhiteSpace(Text) => (null, "ds drop takes only the task number."),
+        _ => (null, null),
+    };
+
+    private static (string? Text, string? Error) Limited(string text, int max, string empty, string tooLong) =>
+        text.Length == 0 ? (null, empty) : text.Length > max ? (null, tooLong) : (text, null);
+
+    private static (string? Text, string? Error) OneOf(string text, string[] allowed, string error) =>
+        allowed.Contains(text) ? (text, null) : (null, error);
 
     /// <summary>The words of a one-line value, with runs of whitespace (newlines included) made one space.</summary>
     private static string Words(string? text) => string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

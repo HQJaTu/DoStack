@@ -56,6 +56,8 @@ jobs:
       # sonar.scm.exclusions.disabled: the scanner reads .gitignore through JGit, which cannot read a SHA-256 repository
       # (CorruptObjectException on the index; the analysis of main failed on it). bin/ and obj/ are excluded by hand
       # instead, which is all .gitignore would have taken out of the analysis.
+      # sonar.coverage.exclusions: the WPF shell is kept thin and is not unit-tested (rules live in Core, CLAUDE.md), so
+      # its lines would only pull the coverage of every change below the gate's 80%. Its issues are still reported.
       # sonar.scm.disabled on pushes to main: the analysis of a branch blames every file through JGit, which cuts the
       # SHA-256 commit id to 40 characters and fails ("Missing unknown <id>"). Pull requests work with git, and keep
       # it, because it is how SonarQube knows which lines a pull request changed.
@@ -73,6 +75,7 @@ jobs:
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/*/coverage.opencover.xml" `
             /d:sonar.exclusions="img/**,artifacts/**,**/bin/**,**/obj/**" `
+            /d:sonar.coverage.exclusions="src/DoStack.App/**" `
             /d:sonar.scm.exclusions.disabled=true @scm
           if( $LASTEXITCODE ) { throw "The scanner's begin step failed." }
           dotnet build --configuration Release
