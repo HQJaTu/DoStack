@@ -40,13 +40,17 @@ Application settings are stored locally on the user's Windows computer, under th
 
 **Task data**
 
-Task information is stored in a location selected by the user within their Microsoft OneDrive storage.
+Task information is stored as files in a data folder on the user's computer:
 
-An active OneDrive installation and account are required for DoableStack to function.
+- **Microsoft OneDrive (recommended).** When a signed-in OneDrive is found, DoableStack stores the task data in a folder within it (`Apps\DoableStack`), so the same tasks are available on each of the user's computers. A work or school OneDrive is preferred over a personal one.
+- **A local folder.** Without OneDrive, the task data stays on the computer, under the user's `%LOCALAPPDATA%` directory, and is not synchronised anywhere.
+- **A folder the user chooses** in the application's settings. That folder is synchronised only if the user picks one that a synchronisation service, such as OneDrive, already covers.
+
+OneDrive is optional, but recommended: it keeps the tasks on every computer the user uses, and provides a copy of the data off the computer.
 
 DoableStack does not upload task information to any infrastructure operated by the developer.
 
-OneDrive synchronisation is handled through Microsoft's OneDrive service. Microsoft's own privacy policy and service terms apply to the processing and storage of information within OneDrive.
+When OneDrive is used, synchronisation is handled through Microsoft's OneDrive service. Microsoft's own privacy policy and service terms apply to the processing and storage of information within OneDrive.
 
 Microsoft Privacy Statement:
 
@@ -92,10 +96,12 @@ The Jira integration is not part of the application's core functionality.
 
 ## 5. Clipboard and System Information
 
-DoableStack does not:
+**Where a task came from.** When the user opens the new-task window with its keyboard shortcut, DoableStack reads the title of the window the user was working in, and the name of that window's program, for example "msedge: Weekly report - Outlook". This happens only at that moment, and only for that one window. The text is shown in the new-task window as the task's source. If the user creates the task, the source is saved with it in the task data (Section 3), where it helps the user remember what the task was about. If the user cancels, it is discarded. It is never sent to the developer.
 
-- Read or monitor clipboard contents.
-- Inspect the titles of active windows.
+Apart from this, DoableStack does not:
+
+- Read or monitor clipboard contents. Text reaches DoableStack only when the user types or pastes it.
+- Read the titles or contents of other windows.
 - Monitor running applications or processes.
 - Collect information about other applications running on the computer.
 
@@ -105,7 +111,7 @@ DoableStack does not perform background monitoring of user activity.
 
 DoableStack does not operate any network services or communicate with servers operated by the developer.
 
-Microsoft OneDrive is the only mandatory external service used by the application.
+DoableStack itself makes no network connections. It reads and writes files in its data folder; when that folder is in OneDrive, the OneDrive application synchronises the files.
 
 Optional third-party integrations, such as Claude Code and the planned Atlassian Jira integration, may involve information being exchanged with their respective service providers when those integrations are used.
 
@@ -115,7 +121,7 @@ DoableStack does not independently transmit telemetry, analytics, diagnostic inf
 
 DoableStack does not implement its own encryption of task data, either at rest or in transit.
 
-Task data stored in OneDrive relies on the security and encryption mechanisms provided by Microsoft OneDrive.
+Task data stored in OneDrive relies on the security and encryption mechanisms provided by Microsoft OneDrive. Task data stored in a local folder or in a folder the user chooses relies on the security of the user's computer and of that folder.
 
 Users should consult Microsoft's documentation for information about its encryption and security practices.
 
@@ -127,15 +133,13 @@ Users are responsible for ensuring that their Windows accounts, devices, and Mic
 
 DoableStack does not retain user information on developer-operated servers.
 
-Users control their own task data and can delete it by removing the corresponding files from their OneDrive storage.
+Users control their own task data. To delete it, use **Settings → Delete all my data**. After a confirmation, this deletes the task data in the data folder (every task, note and the archive of finished tasks) and the application settings on the computer, and then closes DoableStack. The data can also be deleted by hand, by removing the data folder and the application's folder under `%LOCALAPPDATA%`.
 
-Because OneDrive synchronisation is managed by Microsoft, users should allow OneDrive to synchronise deletion across their connected devices.
+When the data folder is in OneDrive, deleting it removes the tasks from all of the user's computers once OneDrive has synchronised the deletion. OneDrive may keep deleted files in its recycle bin for a period that Microsoft sets.
 
-Application settings are stored locally and can be removed by deleting the corresponding application data from the user's `%LOCALAPPDATA%` directory.
+Uninstalling DoableStack removes the application, but not the user's task data or application settings, so that a reinstall or another computer can continue with them. Use **Delete all my data** before uninstalling to remove them.
 
-Uninstalling DoableStack does not automatically delete the user's task data or application settings.
-
-DoableStack does not retain user information after uninstallation.
+Once DoableStack is uninstalled, it no longer reads or writes any of the user's information.
 
 ## 9. Children's Privacy
 
