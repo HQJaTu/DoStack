@@ -60,8 +60,11 @@ public sealed record AgentRequest(
         _ => (null, null),
     };
 
-    private static (string? Text, string? Error) Limited(string text, int max, string empty, string tooLong) =>
-        text.Length == 0 ? (null, empty) : text.Length > max ? (null, tooLong) : (text, null);
+    private static (string? Text, string? Error) Limited(string text, int max, string empty, string tooLong)
+    {
+        if (text.Length == 0) return (null, empty);
+        return text.Length > max ? (null, tooLong) : (text, null);
+    }
 
     private static (string? Text, string? Error) OneOf(string text, string[] allowed, string error) =>
         allowed.Contains(text) ? (text, null) : (null, error);
