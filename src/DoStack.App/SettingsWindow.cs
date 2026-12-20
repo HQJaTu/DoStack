@@ -23,6 +23,9 @@ internal sealed class SettingsWindow : Window
 
     public bool RestartRequested { get; private set; }
 
+    /// <summary>The user confirmed "Delete all my data"; the app does it once this window is closed.</summary>
+    public bool EraseRequested { get; private set; }
+
     public SettingsWindow(StorageLocation current, StorageLocation defaultLocation, AppSettings settings, SettingsStore store,
         Func<Task<string>> compact)
     {
@@ -79,6 +82,18 @@ internal sealed class SettingsWindow : Window
         _compactButton.Click += async (_, _) => await CompactNow();
         panel.Children.Add(_compactButton);
         panel.Children.Add(_compactResult);
+        panel.Children.Add(new Border { Height = 16 });
+
+        panel.Children.Add(Heading("Your data"));
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Deletes your stack (every task, note and the archive) from the data folder, and this PC's settings. " +
+                   "DoStack then closes. Uninstalling does not do this.",
+            Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+        });
+        var erase = new Button { Content = "Delete all my data…", Padding = new Thickness(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        erase.Click += (_, _) => ConfirmErase();
+        panel.Children.Add(erase);
         panel.Children.Add(new Border { Height = 16 });
 
         var useDefault = new Button { Content = "Reset to default", ToolTip = _default.Root, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0) };
@@ -149,6 +164,22 @@ internal sealed class SettingsWindow : Window
 
         if (!Persist(custom)) return;
         RestartRequested = true;
+        DialogResult = true; Close();
+    }
+
+    private void ConfirmErase()
+    {
+        var shared = _current.Kind != StorageKind.Local
+            ? "\n\nThis folder is shared with your other PCs through sync, so the stack is deleted on them too. " +
+              "Close DoStack on those PCs first; one that is still running writes its tasks back."
+            : "";
+        var answer = MessageBox.Show(this,
+            "Delete ALL your DoStack data?\n\n" +
+            $"Every task, note and the archive in\n{_current.Root}\nand this PC's DoStack settings are deleted permanently. " +
+            "Undo cannot bring them back." + shared + "\n\nDoStack closes when it is done.",
+            "Delete all my data", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        EraseRequested = true;
         DialogResult = true; Close();
     }
 
