@@ -95,7 +95,9 @@ Remove-AppxPackage $pk.PackageFullName
 
 ### 4. Build the .msix for the Store
 
-Leave out the signing, and give the identity values from Partner Center → DoableStack → Product identity. The upload is refused unless they match exactly.
+The easy way is GitHub: Actions → **Store MSIX** → Run workflow, with the release tag (`v1.2.3`). It builds the package from that tag and keeps `DoableStack-1.2.3.msix` as the run's artifact (download it, unzip it, upload the `.msix`). It takes the identity from three repository variables, under Settings → Secrets and variables → Actions → **Variables**: `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`. They are variables rather than secrets, because every installed package shows them.
+
+The values come from Partner Center → DoableStack → Product identity, and the upload is refused unless they match exactly. To build the package on your own computer instead, leave out the signing and give the same values:
 
 ```powershell
 $id = @{ IdentityName = '<Package/Identity/Name>'; Publisher = '<CN=...>' }

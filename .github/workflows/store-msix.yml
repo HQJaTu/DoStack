@@ -1,0 +1,78 @@
+name: Store MSIX
+
+# Run by hand with a release tag: builds the MSIX for the Microsoft Store from that tag (SPEC §10.31) and keeps it as the
+# run's artifact, to download and upload in Partner Center. The package is not signed: Partner Center signs it. It is
+# not attached to the GitHub release, because Windows does not install an unsigned package; GitHub keeps the MSI.
+#
+# The package identity comes from repository variables (Settings → Secrets and variables → Actions → Variables), the
+# values Partner Center shows under the app's Product identity: MSIX_IDENTITY_NAME (Package/Identity/Name),
+# MSIX_PUBLISHER (Package/Identity/Publisher, CN=...) and MSIX_PUBLISHER_DISPLAY_NAME (PublisherDisplayName). They are
+# variables, not secrets: every installed package shows them, and a secret would be masked out of the log.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build, e.g. v1.2.3'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    name: Build the Store MSIX
+    runs-on: windows-latest
+    steps:
+      # The tag and the identity reach the scripts through the environment, never pasted into them, so they cannot
+      # inject script.
+      - name: Check the tag and the identity
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+          IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if( $env:TAG -notmatch '^v(\d+\.\d+\.\d+)$' )
+          {
+            throw "The tag must be vMAJOR.MINOR.PATCH, such as v1.2.3: '$env:TAG'"
+          }
+          foreach( $name in 'IDENTITY_NAME', 'PUBLISHER', 'PUBLISHER_DISPLAY_NAME' )
+          {
+            if( -not [Environment]::GetEnvironmentVariable( $name ) ) { throw "The repository variable MSIX_$name is not set." }
+          }
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0
+        with:
+          dotnet-version: 10.0.x
+
+      # The Store must not get what the tests reject.
+      - name: Test
+        run: dotnet test --configuration Release
+
+      # makeappx comes with the Windows SDK on GitHub's Windows runners.
+      - name: Build MSIX
+        id: msix
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $id = @{ IdentityName = $env:IDENTITY_NAME; Publisher = $env:PUBLISHER; PublisherDisplayName = $env:PUBLISHER_DISPLAY_NAME }
+          $msix = ./build/Build-Msix.ps1 -Version $env:VERSION @id | Select-Object -Last 1
+          "path=$msix" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: DoableStack-${{ steps.version.outputs.version }}-store-msix
+          path: ${{ steps.msix.outputs.path }}
+          if-no-files-found: error

@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Run all tests: `dotnet test`
 - Run one test: `dotnet test --filter "FullyQualifiedName~Pop_whole_next_level"`
 - Build the MSI: `./build/Build-Msi.ps1 -Version 1.2.3` → `artifacts\DoableStack-1.2.3.msi` (installer, CI and release notes: `spec/TODO.md`, "Installer and release")
-- Build the MSIX for the Microsoft Store: `./build/Build-Msix.ps1 -Version 1.2.3` with the Partner Center identity → `artifacts\DoableStack-1.2.3.msix`; test installs and Developer Mode: `DEVELOPMENT.md`, "Developing the MSIX package" (SPEC §10.31)
+- Build the MSIX for the Microsoft Store: run the *Store MSIX* workflow by hand with the tag (identity from the repository variables `MSIX_*`), or `./build/Build-Msix.ps1 -Version 1.2.3` with the Partner Center identity → `artifacts\DoableStack-1.2.3.msix`; test installs and Developer Mode: `DEVELOPMENT.md`, "Developing the MSIX package" (SPEC §10.31)
 - Run the tray app: `dotnet run --project src/DoableStack.App -- --replace` (in Visual Studio, put `--replace` under Debug → Launch profile → Command line arguments). The app is single-instance and holds the global hotkeys. **`--replace` asks the running instance to exit and takes over**, so a running copy never blocks a rebuild (it locks its DLLs) and nobody has to reach the tray icon, which Windows toasts can cover. Without the flag a second launch exits with code 1. The app has no console, so a startup crash only shows up as a CLR20r3 event in the Windows *Application* event log.
 
 ## Working agreements with the user
