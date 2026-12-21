@@ -6,9 +6,11 @@ Written 2026-12-18 so a new Claude Code session (or a person) can continue after
 
 **DoableStack** (formerly DoStack, and before that "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoableStack.slnx`.
 
-## Where things stand (2026-12-19; 301 tests pass: 139 Core, 162 Infrastructure)
+## Where things stand (2026-12-21; 305 tests pass: 139 Core, 166 Infrastructure)
 
-**Renamed DoStack → DoableStack** (2026-12-20, SPEC §10.30): DoStack is reserved in the Microsoft Store. Every name changed (projects, namespaces, exe, installer, data folders, pipe, mutex, MCP server `doablestack`, the GitHub repository) except `ds.exe`, `/ds-*`, the op-log format and the MSI `UpgradeCode`. No migration code: the user renamed the folders by hand. **Still to do for the rename:** new screenshots (`img/DoableStack - screenshot *.png` still show the old name), the new logos with text (being redone by the user; `img/Logo ver1` and `ver2` still show DoStack), renaming the SonarQube Cloud project key to `HQJaTu_DoableStack`.
+**Released: DoableStack 0.2.0** (2026-12-21, tag `v0.2.0`): the first release under the new name and the one submitted to the **Microsoft Store**. The user installed the MSI and it works. Its notes are the current pattern for release notes (Highlights, Also in this release, Upgrading with the folder renames and the MCP re-registration).
+
+**Renamed DoStack → DoableStack** (2026-12-20, SPEC §10.30): DoStack is reserved in the Microsoft Store. Every name changed (projects, namespaces, exe, installer, data folders, pipe, mutex, MCP server `doablestack`, the GitHub repository) except `ds.exe`, `/ds-*`, the op-log format and the MSI `UpgradeCode`. No migration code: the user renamed the folders by hand. **Still to do for the rename:** new screenshots (`img/DoableStack - screenshot *.png` still show the old name), the new logos with text (being redone by the user; `img/Logo ver1` and `ver2` still show DoStack). The SonarQube Cloud project key was renamed to `HQJaTu_DoableStack` on 2026-12-21 (history kept).
 
 Built, committed and **live-tested by the user in the real app**:
 
@@ -41,7 +43,7 @@ Built and **live-tested** (2026-12-19):
 - **Working with pull requests** (since 2026-12-19): `main` is protected. Every change goes through a pull request from a branch; CI (`Build and test`, `Build MSI`) must pass, and the pull request is squash-merged (the only merge method; the branch is deleted on merge). No approval is required (one developer), but nobody pushes to `main` directly, admins included. The bundle workflow still works, from a branch: see CLAUDE.md, "Pull requests, tags and releases".
 - **Tagging:** `tag.yml` tags every merge to `main`; the pull request's labels pick the version (`.github/scripts/next-version.sh`): `major-release` → next major (`v1.0.0`), `minor-release` → next minor (`v0.2.0`), `no-tag` → no tag (the change ships with the next tagged merge), none of these → next patch (`v0.1.5` after `v0.1.4`). The label must be on the pull request before it is merged. More than one of them fails the required *Version label* check (`check-labels.yml`). A tag pushed by hand on the merge commit wins. Not every tag is released (`v0.1.4` was not).
 - **Releasing:** on GitHub, *Draft a new release*, pick an existing tag (usually the newest), write the notes (see *Release notes* below), and **Publish**. `release.yml` then builds that tag and attaches `DoableStack-X.Y.Z.msi`, a few minutes later. Releasing a later tag bundles every merge since the last release. Tick *Set as the latest release*; there are no pre-releases.
-- **Release notes:** written by hand for each release: a short summary of what changed for the user and anything to do after upgrading, then GitHub's generated list of pull requests (grouped by label, `.github/release.yml`). The 0.1.3 notes are the pattern.
+- **Release notes:** written by hand for each release: a short summary of what changed for the user and anything to do after upgrading, then GitHub's generated list of pull requests (grouped by label, `.github/release.yml`). The 0.2.0 notes are the pattern (0.1.3 before that).
 - **Versioning:** the version comes from the release tag. Tag `v1.2.3` → MSI `1.2.3`, and the exes get the same version. CI builds (not releases) are `0.0.<run number>`, so they always sort below a real release.
 - **Not signed.** There is no code-signing certificate, so SmartScreen and some corporate policies will warn about or block the MSI. Signing is a later step: it needs a certificate and a secret in GitHub.
 - **WiX licence:** WiX Toolset 6 is free under the Open Source Maintenance Fee terms, which ask commercial users above a revenue threshold to pay a fee. Check whether that applies before the MSI is used for company-wide distribution.
@@ -58,6 +60,20 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 4. The actions are pinned to commit SHAs (checkout v6.0.3, setup-dotnet v5.3.0, upload-artifact v7.0.1), copied from another repository of the user's. Check that they still resolve.
 5. Make a test release (`v0.1.1`, pre-release; `v0.1.0` is the empty one above). Check that the MSI is attached.
 5. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
+
+### Privacy policy and website (2026-12-20)
+
+- **`PRIVACY.md`** in the repository root is the source of the privacy policy (required by the Microsoft Store). It must stay true to the code: §5 describes the one window title the New task shortcut reads, §3 that OneDrive is optional but recommended, §8 *Delete all my data* and the keep-or-delete choice when the data folder moves (SPEC §10.29). Change the policy whenever the app starts storing, reading or sending something new.
+- **The website** is `website/`: plain HTML for doablestack.com, served by **Nginx on the user's own VM** (not GitHub Pages: the user's decision). Each policy version is a dated page (`privacy-YYYY-MM-DD.html`) and `/privacy` is a symlink to the newest; `website/README.md` has the Nginx settings and deployment. The user deploys it. The site is text-only until the new logo exists.
+- **`privacy@doablestack.com`** is the contact in the policy; tested working 2026-12-20.
+
+### SonarQube Cloud
+
+- Project `HQJaTu_DoableStack` (organisation `hqjatu`); its quality gate *SonarCloud Code Analysis* is a **required check** since 2026-12-19. 0 open issues on `main` as of 2026-12-21.
+- The repository's SHA-256 object ids break the scanner's git library (JGit): `ci.yml` disables its `.gitignore` reading everywhere and its blame on pushes to `main`. Pull requests keep blame, which is how new code is found. See the comments in `ci.yml`.
+- `DoableStack.App` is left out of the coverage figure (not out of the analysis): the shell is thin and has no unit tests by design.
+- A pull request's analysis can miss a finding that the analysis of `main` reports after the merge (it happened once, #8 → #9). Check `main` after merging.
+- **Known flaky tests:** the named-pipe tests in `AgentTests.cs` (`AgentPipeTests`, `AgentViewTests`, `WritePipeTests`) sometimes get a null reply on GitHub's Windows runners (three times so far); they never failed locally. The user's decision (2026-12-20): **re-run the failed job** (`gh run rerun <id> --failed`) and say so; no fix unless it gets frequent.
 
 ## Deliberate quirks: do not "fix"
 
@@ -76,6 +92,9 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 - Commit only when asked. Trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, naming the model that actually wrote the commit (e.g. `Claude Opus 5.5`). Screenshots in the repo root (`*.png`) are never committed. The line-ending (LF to CRLF) warnings are harmless.
 - No `Ctrl+Alt` hotkeys (AltGr on Finnish layouts). Only https links. Secrets only in Windows Credential Manager.
 - The user is not a native English speaker: prefer plain, common words in the UI and docs.
+- **Live-test steps: short.** Three or four steps, one action each, and any answer that matters (Yes/No in a dialog) written *inside* that step, never in a warning above the list. Set up throwaway folders so a wrong click cannot touch the real stack. (A long list led to a wrong answer on 2026-12-20.)
+- **Where development happens:** mostly on the user's Windows machine. A Linux machine with push access was used as an intermediary for bundles, CI and SonarQube work (2026-12-18 to 12-21); its `bin`/`obj` must never be shared with Visual Studio's (build there with `--artifacts-path` in a scratch folder).
+- **Pull requests:** give every one a release-note label (`enhancement`, `bug`, `documentation`) and, for workflow or docs changes, `no-tag`. Merge only when the user says so.
 
 ## First things to do in a new session
 
