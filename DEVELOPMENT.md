@@ -11,7 +11,98 @@ dotnet test
 dotnet run --project src/DoableStack.App -- --replace
 ```
 
-`--replace` takes over from a running DoableStack, including an installed one. To build the MSI: `./build/Build-Msi.ps1 -Version 1.2.3`. Package sources come from `NuGet.config` (nuget.org only).
+`--replace` takes over from a running DoableStack, including an installed one. To build the MSI: `./build/Build-Msi.ps1 -Version 1.2.3`; for the Store package, see [Developing the MSIX package](#developing-the-msix-package). Package sources come from `NuGet.config` (nuget.org only).
+
+## Developing the MSIX package
+
+The Microsoft Store gets an MSIX package, which the Store signs. The MSI stays for downloads from GitHub. The manifest is `src/DoableStack.Package/AppxManifest.xml`, and `build/Build-Msix.ps1` builds the package. Instead of the MSI's Run entry and PATH entry, the package has a startup task and an execution alias for `ds.exe`.
+
+There are two ways to try the package on a computer. **Register the package folder**: quick, and no Windows SDK or certificate needed. Or **install a signed .msix**: closest to the Store. Uninstall the MSI version first. Two installed copies fight over the hotkeys and over `ds`.
+
+### 1. Turn on Developer Mode, once per computer
+
+Either use Settings → System → For developers (Windows 10: Update & Security → For developers) → **Developer Mode** → On, or set the two registry values that switch sets. Run this in a PowerShell window started with **Run as administrator**:
+
+```powershell
+$u = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+$p = @{ Path = $u; PropertyType = 'DWord'; Value = 1; Force = $true }
+New-ItemProperty @p -Name AllowDevelopmentWithoutDevLicense
+New-ItemProperty @p -Name AllowAllTrustedApps
+```
+
+Both values are needed (tested 2026-12-21). Switching Developer Mode off in Settings sets `AllowDevelopmentWithoutDevLicense` to 0 and removes `AllowAllTrustedApps`. Without Developer Mode, registering fails with `0x80073CFF` ("you need either a Windows developer license or a sideloading-enabled system").
+
+### 2. In every new PowerShell 7 window
+
+The `Appx` module only loads in Windows PowerShell 5.1. In PowerShell 7 it fails with "Operation is not supported on this platform (0x80131539)". PowerShell 7 can load it through Windows PowerShell; the warning about a compatibility session is expected. The import lasts only for that window.
+
+```powershell
+Import-Module Appx -UseWindowsPowerShell
+```
+
+### 3a. Register the package folder
+
+Build only the folder, copy it to a local disk, and register it. Windows may refuse to register a package from a network drive. The app runs from the folder you register, so leave the folder alone while the package is installed.
+
+```powershell
+./build/Build-Msix.ps1 -Version 0.2.0 -LayoutOnly
+$dir = "$env:TEMP\DoableStack-msix"
+Remove-Item $dir -Recurse -Force -EA SilentlyContinue
+Copy-Item .\artifacts\msix $dir -Recurse
+Add-AppxPackage -Register "$dir\AppxManifest.xml"
+```
+
+Registering prints nothing when it succeeds. Start DoableStack from the Start menu, and check `ds stack` and `claude mcp list`.
+
+### 3b. Or install a signed .msix
+
+This needs the Windows SDK, for `makeappx.exe` and `signtool.exe`: in the Visual Studio Installer, Modify → Individual components → **Windows 11 SDK**. It also needs a test certificate whose subject is the package's publisher, `CN=DoableStack`. Make the certificate once, in a normal window:
+
+```powershell
+$n = @{ Type = 'CodeSigningCert'; Subject = 'CN=DoableStack' }
+$c = New-SelfSignedCertificate @n -CertStoreLocation Cert:\CurrentUser\My
+Export-Certificate -Cert $c -FilePath "$env:TEMP\ds-test.cer"
+```
+
+Then trust it, in a PowerShell window started with **Run as administrator**:
+
+```powershell
+$tp = 'Cert:\LocalMachine\TrustedPeople'
+Import-Certificate "$env:TEMP\ds-test.cer" -CertStoreLocation $tp
+```
+
+Build, sign and install, in a normal window:
+
+```powershell
+$c = (Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert)[0]
+$v = @{ Version = '0.2.0'; SigningThumbprint = $c.Thumbprint }
+$msix = ./build/Build-Msix.ps1 @v | Select-Object -Last 1
+Add-AppxPackage $msix
+```
+
+### Removing a test install
+
+The test package's identity is `DoableStackTest`, so a test install never collides with the Store's. Remove it before installing a new build:
+
+```powershell
+$pk = Get-AppxPackage DoableStackTest
+Remove-AppxPackage $pk.PackageFullName
+```
+
+`Get-AppxPackage DoableStackTest | Remove-AppxPackage` does not work through the compatibility session. Pass the full name, as above.
+
+**If nothing in the package starts**, with "The file cannot be accessed by the system" from `ds` and no tray icon from the Start menu, Windows may have kept broken state from a failed install of that identity. That happened after a registration that failed because Developer Mode was off. Build with another name, for example `-IdentityName DoableStackTest2`.
+
+### 4. Build the .msix for the Store
+
+Leave out the signing, and give the identity values from Partner Center → DoableStack → Product identity. The upload is refused unless they match exactly.
+
+```powershell
+$id = @{ IdentityName = '<Package/Identity/Name>'; Publisher = '<CN=...>' }
+./build/Build-Msix.ps1 -Version 0.2.0 @id -PublisherDisplayName '<PublisherDisplayName>'
+```
+
+The result is `artifacts\DoableStack-0.2.0.msix`, not signed. Partner Center signs it when you upload it.
 
 ## Making a change
 
