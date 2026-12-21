@@ -46,15 +46,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $root 'artifacts'
 $layout = Join-Path $artifacts 'msix'
 
-# A clean folder every time: a file left from an earlier publish would otherwise end up in the package.
-if( Test-Path -LiteralPath $layout ) { Remove-Item -LiteralPath $layout -Recurse -Force }
-
-foreach( $project in 'src/DoableStack.App', 'src/DoableStack.Cli' )
-{
-	dotnet publish (Join-Path $root $project) --configuration Release --runtime win-x64 --self-contained `
-		-p:Version=$Version -p:DebugType=none --output $layout
-	if( $LASTEXITCODE -ne 0 ) { throw "Publishing $project failed." }
-}
+& (Join-Path $PSScriptRoot 'Publish-Apps.ps1') -Version $Version -Output $layout
 
 # The manifest. Values go in as XML text, so a publisher such as 'CN=A & B' cannot break it.
 $escape = { param( $s ) [System.Security.SecurityElement]::Escape( $s ) }
