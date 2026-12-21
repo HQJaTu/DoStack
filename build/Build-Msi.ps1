@@ -29,15 +29,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $root 'artifacts'
 $publish = Join-Path $artifacts 'publish'
 
-# A clean folder every time: a file left from an earlier publish would otherwise end up in the package.
-if( Test-Path -LiteralPath $publish ) { Remove-Item -LiteralPath $publish -Recurse -Force }
-
-foreach( $project in 'src/DoableStack.App', 'src/DoableStack.Cli' )
-{
-	dotnet publish (Join-Path $root $project) --configuration Release --runtime win-x64 --self-contained `
-		-p:Version=$Version -p:DebugType=none --output $publish
-	if( $LASTEXITCODE -ne 0 ) { throw "Publishing $project failed." }
-}
+& (Join-Path $PSScriptRoot 'Publish-Apps.ps1') -Version $Version -Output $publish
 
 $installer = Join-Path $root 'src/DoableStack.Installer/DoableStack.Installer.wixproj'
 dotnet build $installer --configuration Release -p:Version=$Version -p:DoableStackPublishDir=$publish
