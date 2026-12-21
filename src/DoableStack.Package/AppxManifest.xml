@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MSIX package for the Microsoft Store (build/Build-Msix.ps1 fills in the {Tokens}). The Store signs MSIX packages
+     itself; an MSI would need a code-signing certificate of our own. Identity Name and Publisher must be the values
+     Partner Center shows under Product identity, or the upload is refused. The same files as the MSI: DoableStack.exe
+     and ds.exe, self-contained. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>DoableStack</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <!-- The tray app. The startup task replaces the MSI's Run entry: Windows turns it on after the first start, and the
+         user can turn it off in Task Manager → Startup apps. -->
+    <Application Id="DoableStack" Executable="DoableStack.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="DoableStack" Description="Your work stack"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="DoableStack.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="DoableStackStartup" Enabled="true" DisplayName="DoableStack" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <!-- ds.exe for Claude Code. An app execution alias replaces the MSI's PATH entry: Windows puts ds.exe in
+         %LOCALAPPDATA%\Microsoft\WindowsApps, which is on PATH. The desktop form of the alias (uap3 with
+         desktop:ExecutionAlias, as Windows Terminal declares wt.exe): the uap5 form with desktop4:Subsystem="console"
+         is for console UWP apps, and with it Windows refused to start ds.exe ("The file cannot be accessed by the
+         system"). ds.exe is a console program, so standard input and output reach the caller (`ds mcp` speaks MCP
+         on them). -->
+    <Application Id="ds" Executable="ds.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="DoableStack command line" Description="ds.exe, DoableStack for Claude Code"
+                          BackgroundColor="transparent" AppListEntry="none"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="ds.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="ds.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A desktop app outside the sandbox: global hotkeys, the tray icon, the named pipe, files in OneDrive. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
