@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/Claude Code/">
+    <File Path="claude-code/README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="DEVELOPMENT.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="img/Logo ver1/DoableStack Logo.png" />
+    <File Path="img/Logo ver1/doablestack.ico" />
+    <File Path="PRIVACY.md" />
+    <File Path="README.md" />
+    <File Path="spec/SPEC.md" />
+    <File Path="spec/TODO.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/DoableStack.App/DoableStack.App.csproj" />
+    <Project Path="src/DoableStack.Cli/DoableStack.Cli.csproj" />
+    <Project Path="src/DoableStack.Core/DoableStack.Core.csproj" />
+    <Project Path="src/DoableStack.Infrastructure/DoableStack.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DoableStack.Core.Tests/DoableStack.Core.Tests.csproj" />
+    <Project Path="tests/DoableStack.Infrastructure.Tests/DoableStack.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

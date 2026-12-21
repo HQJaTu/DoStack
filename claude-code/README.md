@@ -1,6 +1,6 @@
 # Claude Code integration
 
-Claude Code can use DoStack in two ways. Both go through `ds.exe` to the running app and follow the same rules.
+Claude Code can use DoableStack in two ways. Both go through `ds.exe` to the running app and follow the same rules.
 
 - **[MCP tools](#mcp-tools-ds-mcp)** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it. Easiest with the MSI installed: one command to set up, nothing to copy.
 - **[`/ds-*` commands](#ds--commands)**: you type exactly what should happen. They are files copied from this repository.
@@ -12,15 +12,15 @@ Use either or both.
 The MSI puts `ds.exe` on your PATH. In PowerShell:
 
 ```powershell
-claude mcp add --scope user dostack -- ds mcp
+claude mcp add --scope user doablestack -- ds mcp
 claude mcp list
 ```
 
-`claude mcp list` should show `dostack: ds mcp - ✓ Connected`. Start a new Claude Code session and ask "what's next?". For the permissions to allow, see [Permissions](#mcp-tools-ds-mcp) below. For the commands as well, do step 2 of the [one-time setup](#one-time-setup-per-machine).
+`claude mcp list` should show `doablestack: ds mcp - ✓ Connected`. Start a new Claude Code session and ask "what's next?". For the permissions to allow, see [Permissions](#mcp-tools-ds-mcp) below. For the commands as well, do step 2 of the [one-time setup](#one-time-setup-per-machine).
 
 ## `/ds-*` commands
 
-Twelve commands to use DoStack without leaving Claude Code (SPEC §7.4, step C1):
+Twelve commands to use DoableStack without leaving Claude Code (SPEC §7.4, step C1):
 
 | Command | What it does |
 |---|---|
@@ -47,8 +47,8 @@ They need the app running and are never spooled.
 
 - `/ds-add Need to fix SQL urgently` adds the text as typed.
 - `/ds-add` with no text makes Claude write a title and notes from what you were just discussing.
-- If DoStack is running, the task appears at once. If not, `ds` leaves it in
-  `$env:LOCALAPPDATA\DoStack\spool` and the app adds it at its next start (it tells you with a balloon).
+- If DoableStack is running, the task appears at once. If not, `ds` leaves it in
+  `$env:LOCALAPPDATA\DoableStack\spool` and the app adds it at its next start (it tells you with a balloon).
 - `/ds-add` and `/ds-later` land in the Inbox. Only `/ds-place` and `/ds-move` reorder tasks, and anything that changes what is in Now happens only because you typed the command.
 - `/ds-now`, `/ds-next` and `/ds-stack` only read, and need the app running (it holds the merged queue); if it is not running they say so.
 
@@ -58,8 +58,8 @@ Commands are for PowerShell. The `dotnet publish` and `Copy-Item` lines use path
 
 1. **Skip this step if you installed the MSI**: it already put `ds.exe` on your PATH, and a second copy would shadow it. Otherwise publish the command line tool to a folder on your PATH, and add that folder to your user PATH:
    ```powershell
-   $bin = "$env:LOCALAPPDATA\DoStack\bin"
-   dotnet publish src/DoStack.Cli -c Release -o $bin
+   $bin = "$env:LOCALAPPDATA\DoableStack\bin"
+   dotnet publish src/DoableStack.Cli -c Release -o $bin
    $user = [Environment]::GetEnvironmentVariable('Path','User')
    [Environment]::SetEnvironmentVariable("Path", (($user, $bin | Where-Object { $_ }) -join ';'), "User")
    ```
@@ -74,7 +74,7 @@ The app must be a build that includes the pipe server; restart it with `--replac
 
 ## How it works
 
-`ds add`, `ds now`, `ds next`, `ds stack`, the change verbs and every MCP tool send one JSON line over the named pipe `DoStack.Agent.<user>` (current user only). The app validates it,
+`ds add`, `ds now`, `ds next`, `ds stack`, the change verbs and every MCP tool send one JSON line over the named pipe `DoableStack.Agent.<user>` (current user only). The app validates it,
 adds it on the UI thread and replies. The app stays the only writer of the queue. Only `https://` links are kept.
 
 ## MCP tools (`ds mcp`)
@@ -86,11 +86,11 @@ The commands keep working; use whichever you like.
 Set it up once per machine (it needs `ds` on the PATH, which the MSI installer does, or step 1 of the one-time setup):
 
 ```powershell
-claude mcp add --scope user dostack -- ds mcp
+claude mcp add --scope user doablestack -- ds mcp
 claude mcp list
 ```
 
-`claude mcp list` should show `dostack: ds mcp - ✓ Connected`. In a session, `/mcp` lists its tools:
+`claude mcp list` should show `doablestack: ds mcp - ✓ Connected`. In a session, `/mcp` lists its tools:
 
 | Tool | What it does |
 |---|---|
@@ -108,7 +108,7 @@ be allowed for good (SPEC §7.4: Claude may read and add on its own). Keep the p
 it is the lock. Add these to the `allow` list under `permissions` in `$env:USERPROFILE\.claude\settings.json`:
 
 ```json
-"mcp__dostack__get_now", "mcp__dostack__get_next", "mcp__dostack__list_stack", "mcp__dostack__add_to_inbox"
+"mcp__doablestack__get_now", "mcp__doablestack__get_next", "mcp__doablestack__list_stack", "mcp__doablestack__add_to_inbox"
 ```
 
-In **auto mode** Claude Code does not prompt for a call that matches what you asked for, so "drop T18" runs at once without a prompt (seen 2026-12-19). The prompt then guards only the changes you did not ask for, and DoStack's own checks still apply: the `expect` word, and Now only with `instructed_by_user`.
+In **auto mode** Claude Code does not prompt for a call that matches what you asked for, so "drop T18" runs at once without a prompt (seen 2026-12-19). The prompt then guards only the changes you did not ask for, and DoableStack's own checks still apply: the `expect` word, and Now only with `instructed_by_user`.

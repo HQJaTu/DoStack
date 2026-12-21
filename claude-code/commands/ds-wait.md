@@ -1,10 +1,10 @@
 ---
-description: Mark a DoStack task as waiting on someone (T17 on Matti)
+description: Mark a DoableStack task as waiting on someone (T17 on Matti)
 argument-hint: [T17] <on whom>
 allowed-tools: Bash(ds stack:*)
 ---
 
-Move one task in the user's DoStack to Waiting, with the name of who or what it waits on. It changes the user's queue,
+Move one task in the user's DoableStack to Waiting, with the name of who or what it waits on. It changes the user's queue,
 so Claude Code asks for permission to run `ds wait` the first time; the user can allow it permanently. Never use any other
 `ds` command that changes the queue.
 
@@ -22,5 +22,5 @@ Given by the user: $ARGUMENTS
 4. Confirm in one short line using the command's output. Mention that `Ctrl+Z` in the panel undoes it.
 
 If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

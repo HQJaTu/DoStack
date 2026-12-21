@@ -1,10 +1,10 @@
 ---
-description: Drop a DoStack task (discard it without doing it)
+description: Drop a DoableStack task (discard it without doing it)
 argument-hint: [T17]
 allowed-tools: Bash(ds stack:*)
 ---
 
-Drop one task in the user's DoStack: remove it without doing it. (A finished task is `/ds-done`, not this.) It changes
+Drop one task in the user's DoableStack: remove it without doing it. (A finished task is `/ds-done`, not this.) It changes
 the user's queue, so Claude Code asks for permission to run `ds drop` the first time; the user can allow it permanently.
 Never use any other `ds` command that changes the queue.
 
@@ -22,5 +22,5 @@ Task named by the user: $ARGUMENTS
    back.
 
 If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

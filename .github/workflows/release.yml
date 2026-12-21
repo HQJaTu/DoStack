@@ -1,7 +1,7 @@
 name: Release
 
-# Publishing a GitHub release on a tag vX.Y.Z (tag.yml makes one for every merge to main) builds DoStack X.Y.Z (MSI,
-# DoStack.exe and ds.exe) from that tag and attaches the MSI to the release. The release notes are written by hand
+# Publishing a GitHub release on a tag vX.Y.Z (tag.yml makes one for every merge to main) builds DoableStack X.Y.Z (MSI,
+# DoableStack.exe and ds.exe) from that tag and attaches the MSI to the release. The release notes are written by hand
 # when the release is made; this workflow never changes them. The release is public for the few minutes the build
 # takes before the MSI is there. This needs immutable releases off (decided 2026-12-19): an immutable release takes
 # no files after publishing, which is what left v0.1.0 empty. Run it by hand with the tag to rebuild a release's MSI
@@ -66,7 +66,7 @@ jobs:
       # Kept as the run's artifact too, so a failed publish still leaves the MSI to look at.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: DoStack-${{ steps.version.outputs.version }}
+          name: DoableStack-${{ steps.version.outputs.version }}
           path: ${{ steps.msi.outputs.path }}
           if-no-files-found: error
 

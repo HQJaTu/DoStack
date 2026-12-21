@@ -53,6 +53,6 @@ jobs:
             exit 0
           fi
           subject=$(git log -1 --format=%s)
-          git tag -a "$next" -m "DoStack ${next#v}" -m "$subject"
+          git tag -a "$next" -m "DoableStack ${next#v}" -m "$subject"
           git push origin "$next"
           echo "Tagged $(git rev-parse --short HEAD) as $next (after ${last:-no tag})" >> "$GITHUB_STEP_SUMMARY"
