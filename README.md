@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/Logo%20ver1/DoableStack%20Logo.png" alt="DoableStack logo" width="240">
+  <img src="img/Logo%20ver3/DoableStack%20App%20Logo.png" alt="DoableStack logo" width="300">
 </p>
 
 # DoableStack
@@ -67,4 +67,4 @@ DoableStack was called DoStack until December 2026. An installed DoStack is repl
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
 - [claude-code/README.md](claude-code/README.md): Claude Code setup: the MCP server and the `/ds-*` commands.
 
-The app icon is `img/Logo ver1/doablestack.ico`; the logo is [img/Logo ver1/DoableStack Logo.png](img/Logo%20ver1/DoableStack%20Logo.png). A second logo set, not in use yet, is in `img/Logo ver2`. The screenshots are `img/DoableStack - screenshot *.png`.
+The app icon is `img/Logo ver3/doablestack.ico`; the logo is [img/Logo ver3/DoableStack App Logo.png](img/Logo%20ver3/DoableStack%20App%20Logo.png). An earlier logo set, not in use, is in `img/Logo ver2`. The screenshots are `img/DoableStack - screenshot *.png`.
