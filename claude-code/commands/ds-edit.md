@@ -1,10 +1,10 @@
 ---
-description: Change the title of a DoStack task (fix a typo)
+description: Change the title of a DoableStack task (fix a typo)
 argument-hint: T17 <new title>
 allowed-tools: Bash(ds stack:*)
 ---
 
-Change the title of one task in the user's DoStack. It changes the user's queue, so Claude Code asks for permission to
+Change the title of one task in the user's DoableStack. It changes the user's queue, so Claude Code asks for permission to
 run `ds edit` the first time; the user can allow it permanently. Never use any other `ds` command that changes the queue.
 
 Given by the user: $ARGUMENTS
@@ -23,5 +23,5 @@ Given by the user: $ARGUMENTS
    panel restores the old title.
 
 If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

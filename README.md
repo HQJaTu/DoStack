@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="img/Logo%20ver1/DoStack%20Logo.png" alt="DoStack logo" width="240">
+  <img src="img/Logo%20ver1/DoableStack%20Logo.png" alt="DoableStack logo" width="240">
 </p>
 
-# DoStack
+# DoableStack
 
-A Windows 11 system-tray app for people who juggle many tasks in a day. Work arrives from Teams, email, Jira and Claude Code; DoStack keeps it in one personal **stack** so you always know what to do now and what comes next.
+A Windows 11 system-tray app for people who juggle many tasks in a day. Work arrives from Teams, email, Jira and Claude Code; DoableStack keeps it in one personal **stack** so you always know what to do now and what comes next.
 
 ## How it works
 
@@ -16,15 +16,15 @@ A Windows 11 system-tray app for people who juggle many tasks in a day. Work arr
 - **Light and dark theme**, following Windows by default.
 
 <p align="center">
-  <img src="img/DoStack%20-%20screenshot%201.png" alt="The DoStack panel with one task in Now and eight in the Inbox" width="380">
+  <img src="img/DoableStack%20-%20screenshot%201.png" alt="The DoableStack panel with one task in Now and eight in the Inbox" width="380">
   &nbsp;
-  <img src="img/DoStack%20-%20screenshot%202.png" alt="The DoStack panel with the full stack: Now, two tasks side by side in Next, three more levels and the Inbox" width="380">
+  <img src="img/DoableStack%20-%20screenshot%202.png" alt="The DoableStack panel with the full stack: Now, two tasks side by side in Next, three more levels and the Inbox" width="380">
 </p>
 <p align="center"><em>Left: new tasks wait in the Inbox. Right: the same tasks placed in the stack.</em></p>
 
 ## Install
 
-Download `DoStack-<version>.msi` from the [latest release](https://github.com/HQJaTu/DoStack/releases/latest) and run it. **Install** sets it up for you alone, with no admin rights (**Advanced** installs it for everyone). It adds a Start menu entry, starts with Windows, and puts `ds.exe` on your PATH for Claude Code. The MSI is not signed yet, so Windows SmartScreen may warn: choose *More info* → *Run anyway*. Upgrading is installing a newer MSI over it; uninstalling keeps your tasks.
+Download `DoableStack-<version>.msi` from the [latest release](https://github.com/HQJaTu/DoableStack/releases/latest) and run it. **Install** sets it up for you alone, with no admin rights (**Advanced** installs it for everyone). It adds a Start menu entry, starts with Windows, and puts `ds.exe` on your PATH for Claude Code. The MSI is not signed yet, so Windows SmartScreen may warn: choose *More info* → *Run anyway*. Upgrading is installing a newer MSI over it; uninstalling keeps your tasks.
 
 ## Claude Code
 
@@ -33,10 +33,10 @@ Claude Code can read and change your stack, in two ways. Both talk to the runnin
 - **MCP server** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it, with no special command. Ask "what's next?", "add that to my stack" or "mark T15 done". With the MSI installed, set it up once:
 
   ```powershell
-  claude mcp add --scope user dostack -- ds mcp
+  claude mcp add --scope user doablestack -- ds mcp
   ```
 
-  Start a new Claude Code session; `/mcp` lists the DoStack tools.
+  Start a new Claude Code session; `/mcp` lists the DoableStack tools.
 - **Slash commands**: `/ds-add`, `/ds-later`, `/ds-now`, `/ds-next`, `/ds-stack`, `/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit` and `/ds-move`, for when you want to say exactly what happens. They are files you copy from this repository.
 
 Setup, the list of tools and commands, and which permissions to allow are in [claude-code/README.md](claude-code/README.md).
@@ -47,14 +47,16 @@ You need the .NET 10 SDK. In PowerShell, from the repository root:
 
 ```powershell
 dotnet test
-dotnet run --project src/DoStack.App -- --replace
+dotnet run --project src/DoableStack.App -- --replace
 ```
 
 `--replace` asks a running copy to exit and takes over, so a rebuild is never blocked. The app has no console window; it lives in the tray.
 
 ## Project status
 
-An early prototype (M0): the stack, the panel, quick add, the shared OneDrive storage, the MSI installer, and Claude Code through both the commands and the MCP server work. Not built yet: Jira, Teams and Outlook integrations, time tracking and history recovery.
+The local version (milestone M1) is in daily use and stable: the stack, the panel, quick add, the shared OneDrive storage, the MSI installer, and Claude Code through both the commands and the MCP server work. Some M1 features are still missing: time tracking, history and "oops" recovery, and recognising what kind of link was pasted. Not built yet: the Jira, Teams and Outlook integrations.
+
+DoableStack was called DoStack until December 2026. An installed DoStack is replaced by the DoableStack MSI, but its data folders are not moved: see the release notes.
 
 ## More
 
@@ -65,4 +67,4 @@ An early prototype (M0): the stack, the panel, quick add, the shared OneDrive st
 - [CLAUDE.md](CLAUDE.md): guidance for working on the code with Claude Code.
 - [claude-code/README.md](claude-code/README.md): Claude Code setup: the MCP server and the `/ds-*` commands.
 
-The app icon is `img/Logo ver1/dostack.ico`; the logo is [img/Logo ver1/DoStack Logo.png](img/Logo%20ver1/DoStack%20Logo.png). A second logo set, not in use yet, is in `img/Logo ver2`. The screenshots are `img/DoStack - screenshot *.png`.
+The app icon is `img/Logo ver1/doablestack.ico`; the logo is [img/Logo ver1/DoableStack Logo.png](img/Logo%20ver1/DoableStack%20Logo.png). A second logo set, not in use yet, is in `img/Logo ver2`. The screenshots are `img/DoableStack - screenshot *.png`.

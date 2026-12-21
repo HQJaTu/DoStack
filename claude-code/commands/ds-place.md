@@ -1,10 +1,10 @@
 ---
-description: Move a DoStack task to Now (alone or parallel), Next or the bottom
+description: Move a DoableStack task to Now (alone or parallel), Next or the bottom
 argument-hint: [T17] now | parallel | next | bottom
 allowed-tools: Bash(ds stack:*)
 ---
 
-Move one task in the user's DoStack. It changes the user's queue, so Claude Code asks for permission to run `ds place`
+Move one task in the user's DoableStack. It changes the user's queue, so Claude Code asks for permission to run `ds place`
 the first time; the user can allow it permanently. Never use any other `ds` command that changes the queue.
 
 Given by the user: $ARGUMENTS
@@ -32,6 +32,6 @@ The four destinations mirror the panel's keys:
 
 If #1 already has three tasks, `parallel` is refused and nothing changes: say so and ask whether to put it alone in Now
 (`now`, the three move down together). Do not do that on your own. If the output says there is no such task or that the
-title does not match, say so and read the queue again instead of retrying blindly. If DoStack is not running, tell the
+title does not match, say so and read the queue again instead of retrying blindly. If DoableStack is not running, tell the
 user to start it; nothing was changed. If `ds` is not found, say it is not on the PATH and point to
-`claude-code/README.md` in the DoStack repository.
+`claude-code/README.md` in the DoableStack repository.

@@ -1,10 +1,10 @@
 ---
-description: Add a low-priority finding to the DoStack Inbox (look at it later)
+description: Add a low-priority finding to the DoableStack Inbox (look at it later)
 argument-hint: [finding text]
 allowed-tools: Bash(ds add:*)
 ---
 
-Add one **low-priority finding** to the user's DoStack Inbox with `ds add --later`. Use it for something noticed on
+Add one **low-priority finding** to the user's DoableStack Inbox with `ds add --later`. Use it for something noticed on
 the side that must be checked or fixed later, such as a flaky test, a suspicious query or a missing log line. It lands in
 the Inbox marked as low priority; never try to prioritise it, and never use any other `ds` command.
 
@@ -30,4 +30,4 @@ DS
 With text from the user and no notes, this is enough: `ds add --later --source "claude_code: <repo> @ <branch>" <the text>`.
 
 Then confirm in one short line using the command's output. Do not carry on with the finding. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository. Do not retry.
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository. Do not retry.

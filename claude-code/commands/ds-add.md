@@ -1,10 +1,10 @@
 ---
-description: Add a task to the DoStack Inbox (no text = capture what we were just discussing)
+description: Add a task to the DoableStack Inbox (no text = capture what we were just discussing)
 argument-hint: [task text]
 allowed-tools: Bash(ds add:*)
 ---
 
-Add one task to the user's DoStack Inbox with the `ds` command. It only ever lands in the Inbox: never try to
+Add one task to the user's DoableStack Inbox with the `ds` command. It only ever lands in the Inbox: never try to
 prioritise it, and never use any other `ds` command.
 
 Task text given by the user: $ARGUMENTS
@@ -29,4 +29,4 @@ DS
 With text from the user and no notes, this is enough: `ds add --source "claude_code: <repo> @ <branch>" <the text>`.
 
 Then confirm in one short line using the command's output. If `ds` is not found, say it is not on the PATH and point to
-`claude-code/README.md` in the DoStack repository. Do not retry, and do not do anything else.
+`claude-code/README.md` in the DoableStack repository. Do not retry, and do not do anything else.

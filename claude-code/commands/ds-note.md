@@ -1,10 +1,10 @@
 ---
-description: Add a note to a DoStack task (T17 plus text; no text = what we just found out)
+description: Add a note to a DoableStack task (T17 plus text; no text = what we just found out)
 argument-hint: [T17] [note text]
 allowed-tools: Bash(ds stack:*)
 ---
 
-Append a note to one task in the user's DoStack, so the task carries the context you would need to pick it up later.
+Append a note to one task in the user's DoableStack, so the task carries the context you would need to pick it up later.
 Notes are only ever added to the end; nothing already there is changed. Claude Code asks for permission to run `ds note`
 the first time; the user can allow it permanently. Never use any other `ds` command that changes the queue.
 
@@ -29,5 +29,5 @@ DS
 4. Confirm in one short line using the command's output. Mention that `Ctrl+Z` in the panel undoes it.
 
 If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

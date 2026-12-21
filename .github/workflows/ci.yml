@@ -71,11 +71,11 @@ jobs:
           $scm = @()
           if( $env:GITHUB_EVENT_NAME -ne 'pull_request' ) { $scm += '/d:sonar.scm.disabled=true' }
           dotnet sonarscanner begin `
-            /k:"HQJaTu_DoStack" /o:"hqjatu" /d:sonar.host.url="https://sonarcloud.io" `
+            /k:"HQJaTu_DoableStack" /o:"hqjatu" /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/*/coverage.opencover.xml" `
             /d:sonar.exclusions="img/**,artifacts/**,**/bin/**,**/obj/**" `
-            /d:sonar.coverage.exclusions="src/DoStack.App/**" `
+            /d:sonar.coverage.exclusions="src/DoableStack.App/**" `
             /d:sonar.scm.exclusions.disabled=true @scm
           if( $LASTEXITCODE ) { throw "The scanner's begin step failed." }
           dotnet build --configuration Release
@@ -108,7 +108,7 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: DoStack-0.0.${{ github.run_number }}
+          name: DoableStack-0.0.${{ github.run_number }}
           path: ${{ steps.msi.outputs.path }}
           retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 5 }}
           if-no-files-found: error

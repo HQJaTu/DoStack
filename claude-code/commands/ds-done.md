@@ -1,10 +1,10 @@
 ---
-description: Mark a DoStack task done (by its number, e.g. T17, or by what we were working on)
+description: Mark a DoableStack task done (by its number, e.g. T17, or by what we were working on)
 argument-hint: [T17 | task text]
 allowed-tools: Bash(ds stack:*)
 ---
 
-Mark one task in the user's DoStack as done. It changes the user's queue, so Claude Code asks for permission to run
+Mark one task in the user's DoableStack as done. It changes the user's queue, so Claude Code asks for permission to run
 `ds done` the first time; the user can allow it permanently. Never use any other `ds` command that changes the queue.
 
 Task named by the user: $ARGUMENTS
@@ -21,5 +21,5 @@ Task named by the user: $ARGUMENTS
 4. Confirm in one short line using the command's output (it names the task). Mention that `Ctrl+Z` in the panel undoes it.
 
 If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

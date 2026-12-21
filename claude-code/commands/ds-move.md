@@ -1,10 +1,10 @@
 ---
-description: Move a DoStack task one step up or down the stack
+description: Move a DoableStack task one step up or down the stack
 argument-hint: [T17] up | down
 allowed-tools: Bash(ds stack:*)
 ---
 
-Move one task in the user's DoStack one step up or down, like `Alt+↑` / `Alt+↓` in the panel. (To put a task in Now,
+Move one task in the user's DoableStack one step up or down, like `Alt+↑` / `Alt+↓` in the panel. (To put a task in Now,
 Next or at the bottom, use `/ds-place`.) It changes the user's queue, so Claude Code asks for permission to run `ds move`
 the first time; the user can allow it permanently. Never use any other `ds` command that changes the queue.
 
@@ -26,5 +26,5 @@ Given by the user: $ARGUMENTS
 
 Only a task in the stack can be moved; for an Inbox or Waiting task the output says so, and `/ds-place` is the command to
 use. If the output says there is no such task or that the title does not match, say so and read the queue again instead of
-retrying blindly. If DoStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
-it is not on the PATH and point to `claude-code/README.md` in the DoStack repository.
+retrying blindly. If DoableStack is not running, tell the user to start it; nothing was changed. If `ds` is not found, say
+it is not on the PATH and point to `claude-code/README.md` in the DoableStack repository.

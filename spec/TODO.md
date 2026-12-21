@@ -1,12 +1,14 @@
-# DoStack: handover and TODO
+# DoableStack: handover and TODO
 
 Written 2026-12-18 so a new Claude Code session (or a person) can continue after the working folder was renamed. Read this, then `spec/SPEC.md` (the decision log is §10) and `CLAUDE.md` (code layout and coding rules).
 
 ## What this is
 
-**DoStack** (formerly "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoStack.slnx`.
+**DoableStack** (formerly DoStack, and before that "Work Queue") is a Windows 11 system-tray app for one person who juggles many tasks a day. Everything new lands in an **Inbox**; the user arranges tasks into a **stack of levels** (#1 Now, #2 Next, then the rest, 1–3 equal-priority tasks per level, a hard limit). Stack: .NET SDK 10, WPF with a WinForms `NotifyIcon`, UI in code (no XAML), xUnit. The solution is `DoableStack.slnx`.
 
 ## Where things stand (2026-12-19; 301 tests pass: 139 Core, 162 Infrastructure)
+
+**Renamed DoStack → DoableStack** (2026-12-20, SPEC §10.30): DoStack is reserved in the Microsoft Store. Every name changed (projects, namespaces, exe, installer, data folders, pipe, mutex, MCP server `doablestack`, the GitHub repository) except `ds.exe`, `/ds-*`, the op-log format and the MSI `UpgradeCode`. No migration code: the user renamed the folders by hand. **Still to do for the rename:** new screenshots (`img/DoableStack - screenshot *.png` still show the old name), the new logos with text (being redone by the user; `img/Logo ver1` and `ver2` still show DoStack), renaming the SonarQube Cloud project key to `HQJaTu_DoableStack`.
 
 Built, committed and **live-tested by the user in the real app**:
 
@@ -15,11 +17,11 @@ Built, committed and **live-tested by the user in the real app**:
 - **Short task numbers** (`T17`, a rolling counter that wraps at 99 and skips live tasks; SPEC §10.21).
 - **Claude Code integration**: `ds.exe` talks to the running app over a named pipe (`add` falls back to a spool folder when the app is not running). Commands `/ds-add`, `/ds-later`, `/ds-now`, `/ds-next`, `/ds-stack`, `/ds-done`, `/ds-wait`, `/ds-note`, `/ds-place`, `/ds-drop`, `/ds-edit`, `/ds-move`. Setup: `claude-code/README.md`.
 - **Light and dark theme**; the default follows Windows live; Settings can force either.
-- **Naming**: user-facing words are "New task" (not "capture") and "Open stack" (not "Open queue") (SPEC §10.22). The app, projects and commands are DoStack, `ds.exe`, `/ds-*` (§10.23).
-- Logo and tray icon (`img/Logo ver1/dostack.ico`, embedded in `DoStack.exe` and used by the MSI), `README.md`. The logo set in use is one line, `DoStackLogoDir` in `Directory.Build.props`. `img/Logo ver2` is a prepared second set, not in use yet: `dostack.ico` (16–256 px) and `DoStack Logo.png` (1024 px) are cut out of `DoStack Icon - enhanced.jpeg` with a transparent background; `DoStack icon.png` is only a preview sheet of the sizes. To switch: change `DoStackLogoDir`, the README logo link and the two `DoStack.slnx` entries. Ver2 has no 320px or GitHub social-preview image yet.
-- **Every name on disk and in Windows is DoStack** (SPEC §10.25): `<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`, pipe `DoStack.Agent.<user>`. The first start copied the old `WorkQueue` folders over (verified: no data lost, settings and window placement kept). That migration code was removed on 2026-12-19; the old folders can be deleted by hand.
+- **Naming**: user-facing words are "New task" (not "capture") and "Open stack" (not "Open queue") (SPEC §10.22). The app, projects and commands are DoableStack, `ds.exe`, `/ds-*` (§10.23).
+- Logo and tray icon (`img/Logo ver1/doablestack.ico`, embedded in `DoableStack.exe` and used by the MSI), `README.md`. The logo set in use is one line, `DoableStackLogoDir` in `Directory.Build.props`. `img/Logo ver2` is a prepared second set, not in use yet: `doablestack.ico` (16–256 px) and `DoableStack Logo.png` (1024 px) are cut out of `DoableStack Icon - enhanced.jpeg` with a transparent background; `DoableStack icon.png` is only a preview sheet of the sizes. To switch: change `DoableStackLogoDir`, the README logo link and the two `DoableStack.slnx` entries. Ver2 has no 320px or GitHub social-preview image yet.
+- **Every name on disk and in Windows is DoableStack** (SPEC §10.25): `<OneDrive>\Apps\DoableStack`, `%LOCALAPPDATA%\DoableStack`, pipe `DoableStack.Agent.<user>`. The first start copied the old `WorkQueue` folders over (verified: no data lost, settings and window placement kept). That migration code was removed on 2026-12-19; the old folders can be deleted by hand.
 - **Compaction and purge** (SPEC §6.5, decision §10.24): one shared `snapshot.json` in the data folder's root, written by whichever device compacts; done and dropped tasks older than 30 days go to `archive\done-<year>.jsonl` and leave History; closed-month op files that the *previous* snapshot contained are deleted (any device's). Runs at startup when the snapshot is missing or 30 days old, on `/compact` in the New task box, and with **Compact now** in Settings. Op files of the current month are never deleted, so the first deletions happen in January 2027. Live-tested: startup run, `/compact`, the Settings button, `/restart`.
-- **MSI installer and GitHub releases** (`src/DoStack.Installer`, `.github/workflows`, see "Installer and release" below): tested working on the machine with GitHub access (reported by the user 2026-12-19). CI passed on `windows-latest` (2026-12-18), MSI built. The release flow was rewritten for immutable releases (below); `v0.1.1` was its first run and worked.
+- **MSI installer and GitHub releases** (`src/DoableStack.Installer`, `.github/workflows`, see "Installer and release" below): tested working on the machine with GitHub access (reported by the user 2026-12-19). CI passed on `windows-latest` (2026-12-18), MSI built. The release flow was rewritten for immutable releases (below); `v0.1.1` was its first run and worked.
 - **OneDrive detection, personal or company** (SPEC §10.26): a signed-in business account wins, then `%OneDriveCommercial%`, then a signed-in personal account, then local. Unit-tested. Live-checked on the reference laptop: it has a personal `OneDrive` folder (not signed in) and the company one, and the app still uses the company one.
 
 Built and **live-tested** (2026-12-19):
@@ -28,17 +30,17 @@ Built and **live-tested** (2026-12-19):
 
 ## Installer and release
 
-- **Build locally:** `./build/Build-Msi.ps1 -Version 1.2.3` (PowerShell, repo root). It publishes `DoStack.exe` and `ds.exe` self-contained for win-x64 into `artifacts\publish`, builds the MSI with WiX and copies it to `artifacts\DoStack-1.2.3.msi`. The WiX SDK comes from NuGet; nothing is installed on the machine. The installer project is not in `DoStack.slnx` on purpose, so `dotnet build` and `dotnet test` do not need it.
+- **Build locally:** `./build/Build-Msi.ps1 -Version 1.2.3` (PowerShell, repo root). It publishes `DoableStack.exe` and `ds.exe` self-contained for win-x64 into `artifacts\publish`, builds the MSI with WiX and copies it to `artifacts\DoableStack-1.2.3.msi`. The WiX SDK comes from NuGet; nothing is installed on the machine. The installer project is not in `DoableStack.slnx` on purpose, so `dotnet build` and `dotnet test` do not need it.
 - **The package** is dual-purpose (`Scope="perUserOrMachine"`, WixUI_Advanced):
-  - Double-click → **Install** installs for the current user with **no admin rights**, into `%LOCALAPPDATA%\Programs\DoStack`. **Advanced** lets the user choose "everyone" (Windows asks for elevation) and the folder; that goes to `Program Files\DoStack`.
-  - Silent: `msiexec /i DoStack-1.2.3.msi /qn` is per user; add `ALLUSERS=1` (as admin) for everyone.
-  - It installs: the app folder; a Start menu shortcut; autostart (`HKMU\...\Run\DoStack`); and `ds.exe` on PATH (the user's PATH per user, the system PATH for everyone). It offers "Start DoStack" on the last page.
-  - Before an upgrade or uninstall it runs `DoStack.exe --quit`, which asks the running app to exit the normal way, and waits up to 10 s.
-  - Uninstall never touches the data (`<OneDrive>\Apps\DoStack`, `%LOCALAPPDATA%\DoStack`).
+  - Double-click → **Install** installs for the current user with **no admin rights**, into `%LOCALAPPDATA%\Programs\DoableStack`. **Advanced** lets the user choose "everyone" (Windows asks for elevation) and the folder; that goes to `Program Files\DoableStack`.
+  - Silent: `msiexec /i DoableStack-1.2.3.msi /qn` is per user; add `ALLUSERS=1` (as admin) for everyone.
+  - It installs: the app folder; a Start menu shortcut; autostart (`HKMU\...\Run\DoableStack`); and `ds.exe` on PATH (the user's PATH per user, the system PATH for everyone). It offers "Start DoableStack" on the last page.
+  - Before an upgrade or uninstall it runs `DoableStack.exe --quit`, which asks the running app to exit the normal way, and waits up to 10 s.
+  - Uninstall never touches the data (`<OneDrive>\Apps\DoableStack`, `%LOCALAPPDATA%\DoableStack`).
   - `UpgradeCode` `b964a6e8-e6db-407a-8c6f-d963dbbfe339` must never change. Every release must have a higher version, or MajorUpgrade will not replace the old one.
-- **Working with pull requests** (since 2026-12-19): `main` is protected. Every change goes through a pull request from a branch; CI (`Build and test`, `Build MSI`) must pass, and the pull request is squash-merged (the only merge method; the branch is deleted on merge). No approval is required (one developer), but nobody pushes to `main` directly, admins included. The bundle workflow still works: the machine with GitHub access pushes the bundle's commits to a branch and opens a pull request instead of pushing to `main`.
+- **Working with pull requests** (since 2026-12-19): `main` is protected. Every change goes through a pull request from a branch; CI (`Build and test`, `Build MSI`) must pass, and the pull request is squash-merged (the only merge method; the branch is deleted on merge). No approval is required (one developer), but nobody pushes to `main` directly, admins included. The bundle workflow still works, from a branch: see CLAUDE.md, "Pull requests, tags and releases".
 - **Tagging:** `tag.yml` tags every merge to `main`; the pull request's labels pick the version (`.github/scripts/next-version.sh`): `major-release` → next major (`v1.0.0`), `minor-release` → next minor (`v0.2.0`), `no-tag` → no tag (the change ships with the next tagged merge), none of these → next patch (`v0.1.5` after `v0.1.4`). The label must be on the pull request before it is merged. More than one of them fails the required *Version label* check (`check-labels.yml`). A tag pushed by hand on the merge commit wins. Not every tag is released (`v0.1.4` was not).
-- **Releasing:** on GitHub, *Draft a new release*, pick an existing tag (usually the newest), write the notes (see *Release notes* below), and **Publish**. `release.yml` then builds that tag and attaches `DoStack-X.Y.Z.msi`, a few minutes later. Releasing a later tag bundles every merge since the last release. Tick *Set as the latest release*; there are no pre-releases.
+- **Releasing:** on GitHub, *Draft a new release*, pick an existing tag (usually the newest), write the notes (see *Release notes* below), and **Publish**. `release.yml` then builds that tag and attaches `DoableStack-X.Y.Z.msi`, a few minutes later. Releasing a later tag bundles every merge since the last release. Tick *Set as the latest release*; there are no pre-releases.
 - **Release notes:** written by hand for each release: a short summary of what changed for the user and anything to do after upgrading, then GitHub's generated list of pull requests (grouped by label, `.github/release.yml`). The 0.1.3 notes are the pattern.
 - **Versioning:** the version comes from the release tag. Tag `v1.2.3` → MSI `1.2.3`, and the exes get the same version. CI builds (not releases) are `0.0.<run number>`, so they always sort below a real release.
 - **Not signed.** There is no code-signing certificate, so SmartScreen and some corporate policies will warn about or block the MSI. Signing is a later step: it needs a certificate and a secret in GitHub.
@@ -46,13 +48,13 @@ Built and **live-tested** (2026-12-19):
 
 ### Handover: testing the pipelines on a machine with GitHub access
 
-The code was written on a machine that cannot reach `https://github.com/HQJaTu/DoStack`. On the other machine:
+The code was written on a machine that cannot reach `https://github.com/HQJaTu/DoableStack`. On the other machine:
 
 1. Compare with what the GitHub repository already has (README, workflows, branch protection, existing releases and tags), and merge rather than overwrite.
 2. `ci.yml` runs on a push to `main`, on pull requests to `main`, and by hand (`workflow_dispatch`). It runs `dotnet test`, then builds an MSI `0.0.<run number>` and keeps it as a workflow artifact (30 days on `main`, 5 days otherwise). Check that both jobs pass on `windows-latest`, and download and install the artifact once.
 3. *Superseded 2026-12-18:* ~~`release.yml` runs when a GitHub release is **published** and attaches the MSI afterwards.~~ The repository has GitHub **immutable releases** on, so a published release takes no more files: `v0.1.0` was published that way and failed to attach its MSI (`HTTP 422: Cannot upload assets to an immutable release`). It stays as an empty pre-release on purpose (its tag cannot be reused; kept for history). `v0.1.0` and `v0.1.1` are immutable. *2026-12-18, later (superseded):* ~~the user turned immutable releases **off**, so a pre-release can be promoted to latest by hand.~~ `v0.1.2` was promoted that way. *2026-12-18, last:* every release is now published straight as **latest**, 0.x included, and the user turned immutable releases back **on**. The draft-then-publish flow stays, because a release is locked the moment it is published.
    *2026-12-19 (supersedes the tag-push flow below):* the user turned immutable releases **off for good**: every merge gets a tag, releases are made by hand on a tag with written notes, and `release.yml` runs when a release is **published** and attaches the MSI afterwards (the release is public without its MSI for a few minutes; accepted). A rerun by hand with the tag replaces the MSI.
-   ~~**Then:** `release.yml` runs when a tag `vX.Y.Z` is **pushed** (any other `v*` tag fails with a clear message), or by hand with a `tag` input. It checks out the tag, runs the tests, builds the MSI, keeps it as a run artifact, creates a **draft** release (notes generated), uploads `DoStack-X.Y.Z.msi`, and only then publishes it as the **latest** release (0.x too; no pre-releases). A rerun reuses the draft and replaces its MSI; a tag whose release is already published fails on purpose, so a shipped MSI is never replaced: tag a new version. It needs `contents: write`, which the workflow asks for itself (the repository default is read-only).~~
+   ~~**Then:** `release.yml` runs when a tag `vX.Y.Z` is **pushed** (any other `v*` tag fails with a clear message), or by hand with a `tag` input. It checks out the tag, runs the tests, builds the MSI, keeps it as a run artifact, creates a **draft** release (notes generated), uploads `DoableStack-X.Y.Z.msi`, and only then publishes it as the **latest** release (0.x too; no pre-releases). A rerun reuses the draft and replaces its MSI; a tag whose release is already published fails on purpose, so a shipped MSI is never replaced: tag a new version. It needs `contents: write`, which the workflow asks for itself (the repository default is read-only).~~
 4. The actions are pinned to commit SHAs (checkout v6.0.3, setup-dotnet v5.3.0, upload-artifact v7.0.1), copied from another repository of the user's. Check that they still resolve.
 5. Make a test release (`v0.1.1`, pre-release; `v0.1.0` is the empty one above). Check that the MSI is attached.
 5. **Test the installer on that machine** with the MSI from the release (it has never been installed anywhere): install per user without admin rights; check the app folder, the Start menu, autostart and `ds` on PATH (in a new terminal); install a second release over it, which must quit the running app and replace it; uninstall it; and if possible install for everyone through Advanced.
@@ -69,8 +71,8 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 - **PowerShell only.** Commands and docs for the user are PowerShell 7 (`$env:LOCALAPPDATA`, `Copy-Item`), never `%VAR%`. (An old `%LOCALAPPDATA%` in the README once created a literal folder in the repo.)
 - **Live-test, then commit.** After implementing: build, run unit tests, give the user exact live-test steps, wait for "tested working", only then commit. Do not ask "commit now?" first. Say plainly what was only compiled.
 - **One design question at a time**, with a recommendation; apply the answer to every affected spec section before the next one.
-- **Never stop or replace the user's running instance** (global hotkeys, possible unsaved state). Build to a scratch folder instead: `dotnet build src/DoStack.App -o <scratch>`. A full `dotnet build` fails (MSB3027) while the app runs. Moving or renaming project folders needs the app closed: ask.
-- Never run `ds` change commands against the live stack as a test. Never write to the real spool (`%LOCALAPPDATA%\DoStack\spool`). Tests use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`. Never point a test at the real OneDrive folder.
+- **Never stop or replace the user's running instance** (global hotkeys, possible unsaved state). Build to a scratch folder instead: `dotnet build src/DoableStack.App -o <scratch>`. A full `dotnet build` fails (MSB3027) while the app runs. Moving or renaming project folders needs the app closed: ask.
+- Never run `ds` change commands against the live stack as a test. Never write to the real spool (`%LOCALAPPDATA%\DoableStack\spool`). Tests use temp folders; `Environment.GetFolderPath` ignores a changed `LOCALAPPDATA`. Never point a test at the real OneDrive folder.
 - Commit only when asked. Trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, naming the model that actually wrote the commit (e.g. `Claude Opus 5.5`). Screenshots in the repo root (`*.png`) are never committed. The line-ending (LF to CRLF) warnings are harmless.
 - No `Ctrl+Alt` hotkeys (AltGr on Finnish layouts). Only https links. Secrets only in Windows Credential Manager.
 - The user is not a native English speaker: prefer plain, common words in the UI and docs.
@@ -78,8 +80,8 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 ## First things to do in a new session
 
 1. Rebuild and run the tests: `dotnet test` (PowerShell, from the repo root).
-2. If the repo folder was renamed, the app's old build output paths are stale: run `dotnet run --project src/DoStack.App -- --replace` (the user starts it). Check that the tray icon, the hotkeys (`Win+Alt+Q` New task, `Win+Shift+Q` panel) and `ds stack` still work.
-3. The user's `ds.exe` lives in `%LOCALAPPDATA%\DoStack\bin` (on PATH). The command files are in `$env:USERPROFILE\.claude\commands\ds-*.md`; re-copy them from `claude-code/commands/` after any change.
+2. If the repo folder was renamed, the app's old build output paths are stale: run `dotnet run --project src/DoableStack.App -- --replace` (the user starts it). Check that the tray icon, the hotkeys (`Win+Alt+Q` New task, `Win+Shift+Q` panel) and `ds stack` still work.
+3. The user's `ds.exe` lives in `%LOCALAPPDATA%\DoableStack\bin` (on PATH). The command files are in `$env:USERPROFILE\.claude\commands\ds-*.md`; re-copy them from `claude-code/commands/` after any change.
 
 ## Not verified yet (needs the user's live check)
 
@@ -90,7 +92,7 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 - Windows **high-contrast** themes are not handled.
 - **Compaction on the real OneDrive folder** with several devices: a second device loading the snapshot, and the first real deletion of a closed month (January 2027).
 - **The MCP tools in Claude Code's default permission mode** (the prompt on the first change) and whether Claude refrains from changes nobody asked for; the refusals of `place`/`move` into Now without `instructed_by_user` in the real app (unit-tested only).
-- **A personal OneDrive** being picked (SPEC §10.26) **cannot be tested on the reference laptop**: its personal OneDrive is not signed in, so only the "company wins, leftover ignored" case could be checked there. Test the personal case on a machine where a personal account is signed in and no company one is: Settings should show "Personal OneDrive" and `<OneDrive>\Apps\DoStack`.
+- **A personal OneDrive** being picked (SPEC §10.26) **cannot be tested on the reference laptop**: its personal OneDrive is not signed in, so only the "company wins, leftover ignored" case could be checked there. Test the personal case on a machine where a personal account is signed in and no company one is: Settings should show "Personal OneDrive" and `<OneDrive>\Apps\DoableStack`.
 
 ## Known risks
 
@@ -99,7 +101,7 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 - The purge period (30 days) is a constant and the archive cannot be switched off, although SPEC §6.5 first called both configurable.
 - Old builds misread new op fields: update every machine together.
 - A task number can be reused after a wrap or change after a simultaneous clash. The mitigations are the `--expect` word and a fresh `ds stack` read before every change.
-- `NotifyIcon.Text` is limited to 63 characters.
+- `NotifyIcon.Text` is limited to 127 characters (63 in old .NET Framework); long Now titles are cut.
 
 ## Backlog (nothing here is requested yet; pick with the user)
 
@@ -115,4 +117,4 @@ The code was written on a machine that cannot reach `https://github.com/HQJaTu/D
 
 - Tidy the remaining "queue" wording in the docs (CLAUDE.md, SPEC) toward "stack", where it means the user's stack. The storage code legitimately says "queue" (`QueueStorage`, `QueueReport`).
 - Consider `.gitignore` entries for the screenshots the user drops in the repo root.
-- The repository's home is `https://github.com/HQJaTu/DoStack`, cloned here as `origin`. This machine can read it but not push, so work goes one way: `git pull` here, commit, ship the new commits as a bundle (`git bundle create "$env:USERPROFILE\DoStack-next.bundle" origin/main..main`), and pull and push it on the machine with GitHub access.
+- The repository's home is `https://github.com/HQJaTu/DoableStack`, cloned here as `origin`. This machine can read it but not push, so work goes one way: commit on a local branch, ship it as a bundle, push it as a pull request on the machine with GitHub access, then `git pull` `main` here and delete the branch (CLAUDE.md, "Pull requests, tags and releases").
