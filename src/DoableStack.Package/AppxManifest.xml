@@ -35,28 +35,21 @@
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="DoableStack.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="DoableStackStartup" Enabled="true" DisplayName="DoableStack" />
-        </desktop:Extension>
-      </Extensions>
-    </Application>
-
-    <!-- ds.exe for Claude Code. An app execution alias replaces the MSI's PATH entry: Windows puts ds.exe in
-         %LOCALAPPDATA%\Microsoft\WindowsApps, which is on PATH. The desktop form of the alias (uap3 with
-         desktop:ExecutionAlias, as Windows Terminal declares wt.exe): the uap5 form with desktop4:Subsystem="console"
-         is for console UWP apps, and with it Windows refused to start ds.exe ("The file cannot be accessed by the
-         system"). ds.exe is a console program, so standard input and output reach the caller (`ds mcp` speaks MCP
-         on them). -->
-    <Application Id="ds" Executable="ds.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="DoableStack command line" Description="ds.exe, DoableStack for Claude Code"
-                          BackgroundColor="transparent" AppListEntry="none"
-                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
+        <!-- ds.exe for Claude Code. An app execution alias replaces the MSI's PATH entry: Windows puts ds.exe in
+             %LOCALAPPDATA%\Microsoft\WindowsApps, which is on PATH. It hangs off this application rather than one of
+             its own, because an application without a Start menu entry (AppListEntry="none") is a "headless app",
+             which the Store refuses without a waiver. The desktop form of the alias (uap3 with desktop:ExecutionAlias,
+             as Windows Terminal declares wt.exe): the uap5 form with desktop4:Subsystem="console" is for console UWP
+             apps. ds.exe is a console program, so standard input and output reach the caller (`ds mcp` speaks MCP
+             on them). -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="ds.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
             <desktop:ExecutionAlias Alias="ds.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="DoableStack.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="DoableStackStartup" Enabled="true" DisplayName="DoableStack" />
+        </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>
