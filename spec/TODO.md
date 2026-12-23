@@ -8,7 +8,7 @@ Written 2026-12-18 so a new Claude Code session (or a person) can continue after
 
 ## Where things stand (2026-12-21; 305 tests pass: 139 Core, 166 Infrastructure)
 
-**Released: DoableStack 0.2.0** (2026-12-21, tag `v0.2.0`): the first release under the new name and the one submitted to the **Microsoft Store**. The user installed the MSI and it works. Its notes are the current pattern for release notes (Highlights, Also in this release, Upgrading with the folder renames and the MCP re-registration).
+**Released: DoableStack 0.2.0** (2026-12-21, tag `v0.2.0`): the first release under the new name and the one submitted to the **Microsoft Store**, which approved it (reported 2026-12-23): https://apps.microsoft.com/detail/9NWSQGTCDX9G, linked from `README.md` and the website. The user installed the MSI and it works. Its notes are the current pattern for release notes (Highlights, Also in this release, Upgrading with the folder renames and the MCP re-registration).
 
 **Renamed DoStack → DoableStack** (2026-12-20, SPEC §10.30): DoStack is reserved in the Microsoft Store. Every name changed (projects, namespaces, exe, installer, data folders, pipe, mutex, MCP server `doablestack`, the GitHub repository) except `ds.exe`, `/ds-*`, the op-log format and the MSI `UpgradeCode`. No migration code: the user renamed the folders by hand. The rename's screenshots and logos are done (2026-12-21): the screenshots show DoableStack, and the logo set is `img/Logo ver3`. The SonarQube Cloud project key was renamed to `HQJaTu_DoableStack` on 2026-12-21 (history kept).
 
