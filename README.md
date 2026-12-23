@@ -24,13 +24,17 @@ A Windows 11 system-tray app for people who juggle many tasks in a day. Work arr
 
 ## Install
 
-Download `DoableStack-<version>.msi` from the [latest release](https://github.com/HQJaTu/DoableStack/releases/latest) and run it. **Install** sets it up for you alone, with no admin rights (**Advanced** installs it for everyone). It adds a Start menu entry, starts with Windows, and puts `ds.exe` on your PATH for Claude Code. The MSI is not signed yet, so Windows SmartScreen may warn: choose *More info* → *Run anyway*. Upgrading is installing a newer MSI over it; uninstalling keeps your tasks.
+**[Get DoableStack from the Microsoft Store](https://apps.microsoft.com/detail/9NWSQGTCDX9G)**. This is the easiest way: the Store package is signed, so there is no SmartScreen warning, and the Store keeps it up to date.
+
+Or install the MSI: download `DoableStack-<version>.msi` from the [latest release](https://github.com/HQJaTu/DoableStack/releases/latest) and run it. **Install** sets it up for you alone, with no admin rights (**Advanced** installs it for everyone). It adds a Start menu entry, starts with Windows, and puts `ds.exe` on your PATH for Claude Code. The MSI is not signed yet, so Windows SmartScreen may warn: choose *More info* → *Run anyway*. Upgrading is installing a newer MSI over it; uninstalling keeps your tasks.
+
+Use one or the other, not both: two installed copies compete for the keyboard shortcuts and for `ds`.
 
 ## Claude Code
 
 Claude Code can read and change your stack, in two ways. Both talk to the running app through `ds.exe` and follow the same rules: new tasks land in the Inbox, Claude changes what is in Now only when you ask, and `Ctrl+Z` in the panel undoes any change.
 
-- **MCP server** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it, with no special command. Ask "what's next?", "add that to my stack" or "mark T15 done". With the MSI installed, set it up once:
+- **MCP server** (`ds mcp`): Claude uses the stack as tools whenever the conversation calls for it, with no special command. Ask "what's next?", "add that to my stack" or "mark T15 done". With DoableStack installed, set it up once:
 
   ```powershell
   claude mcp add --scope user doablestack -- ds mcp
@@ -55,8 +59,6 @@ dotnet run --project src/DoableStack.App -- --replace
 ## Project status
 
 The local version (milestone M1) is in daily use and stable: the stack, the panel, quick add, the shared OneDrive storage, the MSI installer, and Claude Code through both the commands and the MCP server work. Some M1 features are still missing: time tracking, history and "oops" recovery, and recognising what kind of link was pasted. Not built yet: the Jira, Teams and Outlook integrations.
-
-DoableStack was called DoStack until December 2026. An installed DoStack is replaced by the DoableStack MSI, but its data folders are not moved: see the release notes.
 
 ## More
 
